@@ -11,6 +11,7 @@ public enum AppPage
     Ecus,
     Live,
     Emissions,
+    Electrical,
     Checkup,
     Trips,
     History,
@@ -46,6 +47,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public EmissionsViewModel Emissions { get; } = new();
 
+    public ElectricalViewModel Electrical { get; } = new();
+
     public CheckupViewModel Checkup { get; } = new();
 
     public HistoryViewModel History { get; } = new();
@@ -64,6 +67,7 @@ public sealed partial class MainViewModel : ObservableObject
         AppPage.Ecus => Ecus,
         AppPage.Live => Live,
         AppPage.Emissions => Emissions,
+        AppPage.Electrical => Electrical,
         AppPage.Checkup => Checkup,
         AppPage.History => History,
         AppPage.Trips => Trips,
@@ -106,6 +110,8 @@ public sealed partial class MainViewModel : ObservableObject
             Live.OnNavigatedTo();
         else if (newValue == AppPage.Emissions)
             Emissions.OnNavigatedTo();
+        else if (newValue == AppPage.Electrical)
+            Electrical.OnNavigatedTo();
         else if (newValue == AppPage.Checkup)
             Checkup.OnNavigatedTo();
         else if (newValue == AppPage.History)

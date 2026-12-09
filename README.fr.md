@@ -30,7 +30,7 @@ Le script lance les tests, publie l'application avec .NET inclus (rien à instal
 | `CheckCarApp-win-Portable.zip` | Version sans installation (dézipper puis lancer `CheckCar.exe`) |
 | `*.nupkg`, `releases.win.json` | Pour les mises à jour automatiques (voir plus bas) |
 
-La version vient de `Directory.Build.props`. Relancer le script avec le même numéro remplace la version déjà fabriquée.
+La version vient de `Directory.Build.props`. Relancer le script avec le même numéro remplace seulement cette version (les autres sont gardées).
 
 **Installation** : double-clic sur `Setup.exe`, sans droits administrateur. CheckCar s'installe pour l'utilisateur dans `%LOCALAPPDATA%\CheckCarApp`, avec un raccourci sur le Bureau et dans le menu Démarrer. On le désinstalle depuis *Paramètres → Applications installées*. L'historique des check-ups (`%LOCALAPPDATA%\CheckCar\Historique`) est conservé.
 
@@ -66,6 +66,17 @@ Sous chaque code (pages *Codes défaut*, *Tous les calculateurs*, bilan du check
 ## Trajets
 
 Sur **Données en direct**, « Enregistrer un trajet » garde toutes les mesures cochées (jusqu'à 4 heures) ; les autres pages sont verrouillées pendant l'enregistrement, et le trajet est sauvegardé à l'arrêt, à la déconnexion ou à la fermeture (`%LOCALAPPDATA%\CheckCar\Trajets`). La page **Trajets** (accessible sans voiture) affiche le résumé (durée, distance calculée à partir de la vitesse, vitesses, régime, température, tension, alertes) et permet de **relire** le trajet : lecture ×1 à ×60, curseur, valeurs à l'instant choisi, courbe glissante et vue d'ensemble, export CSV.
+
+## Test batterie et charge
+
+La page **Batterie et charge** est un test guidé, comme au garage, à partir de la tension mesurée par l'adaptateur (`AT RV`, broche 16 de la prise OBD, reliée en direct à la batterie, même contact coupé) :
+
+1. **Batterie au repos** (moteur arrêté) : état de charge (12,6 V ≈ 100 %, 12,4 V ≈ 75 %, 12,2 V ≈ 50 %, sous 12,0 V = déchargée) ;
+2. **Démarrage** : tension la plus basse pendant que le démarreur tourne (10,0 V ou plus = correct, 9,6 à 10,0 V = batterie fatiguée, sous 9,6 V = batterie faible, mauvais contacts ou démarreur qui force) et durée du démarrage ;
+3. **Alternateur au ralenti** : 13,4 à 14,9 V = charge correcte, sous 12,8 V = ne charge pas, au-dessus de 15,2 V = surcharge ;
+4. **Alternateur avec les consommateurs** (phares, ventilation, dégivrage) : la charge doit rester au-dessus de 13,2 V. Une tension faible au ralenti qui remonte avec les consommateurs est reconnue comme un alternateur piloté.
+
+Chaque étape peut être passée ; une courbe montre la tension pendant tout le test, et le bilan peut être copié. Limites : ce sont des mesures de tension, pas un vrai test de batterie (ni courant de démarrage, ni résistance interne), ni une mesure de consommation à l'arrêt. Avec le simulateur, la voiture virtuelle coupe son moteur, démarre et allume ses consommateurs toute seule.
 
 ## Tous les calculateurs (ABS, airbags…)
 
@@ -107,3 +118,4 @@ dotnet test CheckCar.slnx
 - [x] **Phase 6** : installateur Windows en un clic (Velopack), icône, version affichée dans l'application
 - [x] **Phase 7** : scan de tous les calculateurs (UDS / KWP2000 sur CAN) — ABS, airbags, habitacle, tableau de bord, direction… : codes défaut avec type de panne, référence et logiciel, effacement calculateur par calculateur, ajouté au check-up et au PDF (`src/CheckCar.Core/Uds`)
 - [x] **Phase 8** : vérification de l'adaptateur à la connexion (copie, commandes refusées, réactivité), contrôle avant achat d'occasion, fiches d'aide par code défaut, enregistrement et relecture de trajets, mises à jour automatiques (releases GitHub)
+- [x] **Phase 9** : test guidé batterie, démarrage et alternateur (`src/CheckCar.Core/Electrical`)

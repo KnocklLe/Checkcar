@@ -28,6 +28,9 @@
         <DataTemplate DataType="{x:Type vm:EmissionsViewModel}">
             <views:EmissionsView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ElectricalViewModel}">
+            <views:ElectricalView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:CheckupViewModel}">
             <views:CheckupView />
         </DataTemplate>
@@ -108,6 +111,10 @@
                                  ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
                                  IsEnabled="{Binding Nav[Emissions]}"
                                  IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Emissions}" />
+                    <RadioButton Style="{StaticResource NavItem}" Content="🔋  Batterie et charge"
+                                 ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
+                                 IsEnabled="{Binding Nav[Electrical]}"
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Electrical}" />
                     <RadioButton Style="{StaticResource NavItem}" Content="📄  Check-up et rapport"
                                  ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
                                  IsEnabled="{Binding Nav[Checkup]}"

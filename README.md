@@ -30,7 +30,7 @@ The script runs the tests, publishes the app with .NET included (nothing to inst
 | `CheckCarApp-win-Portable.zip` | No-install version (unzip, then run `CheckCar.exe`) |
 | `*.nupkg`, `releases.win.json` | For automatic updates (see below) |
 
-The version number comes from `Directory.Build.props`. Running the script again with the same number replaces the version already built.
+The version number comes from `Directory.Build.props`. Running the script again with the same number replaces that version only (other versions are kept).
 
 **Installation**: double-click `Setup.exe`, no administrator rights needed. CheckCar installs for the current user in `%LOCALAPPDATA%\CheckCarApp`, with a Desktop and a Start menu shortcut. Uninstall it from *Settings → Installed apps*. The check-up history (`%LOCALAPPDATA%\CheckCar\Historique`) is kept.
 
@@ -66,6 +66,17 @@ Under each code (*Codes défaut* and *Tous les calculateurs* pages, check-up sum
 ## Trips
 
 On **Données en direct** (live data), "Enregistrer un trajet" (record a trip) keeps every selected measurement (up to 4 hours); other pages are locked while recording, and the trip is saved when stopping, disconnecting or closing the app (`%LOCALAPPDATA%\CheckCar\Trajets`). The **Trajets** page (available without a car) shows a summary (duration, distance computed from speed, speeds, RPM, temperature, voltage, alerts) and **replays** the trip: playback ×1 to ×60, cursor, values at the chosen moment, sliding chart and overview, CSV export.
+
+## Battery and charging test
+
+The **Batterie et charge** page is a guided test, like at a garage, based on the voltage measured by the adapter (`AT RV`, OBD pin 16, wired straight to the battery, even with the ignition off):
+
+1. **Battery at rest** (engine off): state of charge (12.6 V ≈ 100 %, 12.4 V ≈ 75 %, 12.2 V ≈ 50 %, below 12.0 V = discharged);
+2. **Starting**: lowest voltage while the starter turns (10.0 V or more = good, 9.6–10.0 V = tired, below 9.6 V = weak battery, poor connections or starter drawing too much) and cranking time;
+3. **Alternator at idle**: 13.4–14.9 V = charging, below 12.8 V = not charging, above 15.2 V = overcharge;
+4. **Alternator with loads** (headlights, blower, rear defroster): the charge must stay above 13.2 V. A low idle voltage that rises with the loads is recognised as a smart (controlled) alternator.
+
+Each step can be skipped; a curve shows the voltage during the whole test, and the summary can be copied. Limits: these are voltage readings, not a real battery test (no cold-cranking amps or internal resistance) nor a parasitic drain measurement. In the simulator, the virtual car stops, starts and switches its loads on by itself.
 
 ## All ECUs (ABS, airbags…)
 
@@ -107,3 +118,4 @@ dotnet test CheckCar.slnx
 - [x] **Phase 6**: one-click Windows installer (Velopack), icon, version shown in the app
 - [x] **Phase 7**: scan of all ECUs (UDS / KWP2000 over CAN) — ABS, airbags, body, instrument cluster, steering…: trouble codes with failure type, part number and software, per-ECU clearing, added to the check-up and the PDF (`src/CheckCar.Core/Uds`)
 - [x] **Phase 8**: adapter check on connection (clone, refused commands, responsiveness), used-car pre-purchase check, help cards per trouble code, trip recording and replay, automatic updates (GitHub releases)
+- [x] **Phase 9**: guided battery, starting and alternator test (`src/CheckCar.Core/Electrical`)

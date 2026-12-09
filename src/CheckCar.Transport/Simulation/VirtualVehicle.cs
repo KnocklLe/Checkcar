@@ -36,11 +36,75 @@ public sealed partial class VirtualVehicle
     /// <summary>Si false, seul le premier PID d'une requête groupée reçoit une réponse (calculateur ancien ou non conforme).</summary>
     public bool SupportsMultiPidRequests { get; set; } = true;
 
-    public bool EngineRunning { get; set; } = true;
+    private bool _engineRunning = true;
+    private DateTime? _crankUntil;
+
+    public bool EngineRunning
+    {
+        get
+        {
+            FinishCranking();
+            return _engineRunning;
+        }
+        set
+        {
+            _engineRunning = value;
+            _crankUntil = null;
+        }
+    }
 
     public bool HasTransmissionEcu { get; set; } = true;
 
-    public double BatteryVoltage => (EngineRunning ? 14.1 : 12.5) + (_random.NextDouble() - 0.5) * 0.2;
+    /// <summary>Tension de la batterie moteur arrêté.</summary>
+    public double RestVoltage { get; set; } = 12.48;
+
+    /// <summary>Tension pendant que le démarreur tourne.</summary>
+    public double CrankingVoltage { get; set; } = 10.2;
+
+    /// <summary>Tension de charge au ralenti (alternateur).</summary>
+    public double ChargingVoltage { get; set; } = 14.1;
+
+    /// <summary>Phares, ventilation et dégivrage allumés : la tension de charge baisse un peu.</summary>
+    public bool ElectricalLoadOn { get; set; }
+
+    /// <summary>Le démarreur tourne (voir <see cref="StartEngine"/>).</summary>
+    public bool IsCranking => _crankUntil is { } end && DateTime.Now < end;
+
+    public double BatteryVoltage
+    {
+        get
+        {
+            var noise = (_random.NextDouble() - 0.5) * 0.2;
+            if (IsCranking)
+                return CrankingVoltage + _random.NextDouble() * 0.35;
+            if (EngineRunning)
+                return ChargingVoltage - (ElectricalLoadOn ? 0.35 : 0) + noise;
+            return RestVoltage + noise * 0.3;
+        }
+    }
+
+    /// <summary>Démarre le moteur : le démarreur tourne pendant <paramref name="crank"/> (la tension chute), puis le moteur tourne.</summary>
+    public void StartEngine(TimeSpan? crank = null)
+    {
+        _engineRunning = false;
+        _crankUntil = DateTime.Now + (crank ?? TimeSpan.FromSeconds(1.2));
+    }
+
+    /// <summary>Coupe le moteur et les consommateurs.</summary>
+    public void StopEngine()
+    {
+        EngineRunning = false;
+        ElectricalLoadOn = false;
+    }
+
+    private void FinishCranking()
+    {
+        if (_crankUntil is { } end && DateTime.Now >= end)
+        {
+            _engineRunning = true;
+            _crankUntil = null;
+        }
+    }
 
     /// <summary>Avance l'horloge de la voiture (tests : simuler des minutes de roulage).</summary>
     public TimeSpan TimeShift { get; set; }
