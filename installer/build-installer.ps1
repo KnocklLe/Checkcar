@@ -55,10 +55,22 @@ Invoke-Step "Publication (Windows 64 bits, .NET embarqué)" {
 Invoke-Step "Outil Velopack" { dotnet tool restore }
 
 # Velopack refuse de refaire une version déjà fabriquée (pour protéger les mises à jour) :
-# en relançant le script avec le même numéro, on remplace donc cette version.
+# en relançant le script avec le même numéro, on retire donc seulement cette version.
+# Les autres sont gardées : Velopack s'en sert pour fabriquer les mises à jour partielles.
 if (Test-Path (Join-Path $output "CheckCarApp-$Version-full.nupkg")) {
-    Write-Host "La version $Version existe déjà dans artifacts\installer : elle est remplacée." -ForegroundColor Yellow
-    Remove-Item $output -Recurse -Force
+    Write-Host "La version $Version existe déjà dans artifacts\installer : elle est remplacée (les autres versions sont gardées)." -ForegroundColor Yellow
+    Get-ChildItem $output -Filter "CheckCarApp-$Version-*.nupkg" | Remove-Item -Force
+    $feed = Join-Path $output "releases.win.json"
+    if (Test-Path $feed) {
+        $json = Get-Content $feed -Raw | ConvertFrom-Json
+        $json.Assets = @($json.Assets | Where-Object { $_.Version -ne $Version })
+        $json | ConvertTo-Json -Depth 5 -Compress | Set-Content $feed -Encoding utf8
+    }
+    $legacy = Join-Path $output "RELEASES"
+    if (Test-Path $legacy) {
+        $pattern = "CheckCarApp-" + [regex]::Escape($Version) + "-"
+        @(Get-Content $legacy | Where-Object { $_ -notmatch $pattern }) | Set-Content $legacy -Encoding utf8
+    }
 }
 
 # Identifiant d'installation « CheckCarApp » : le programme va dans %LOCALAPPDATA%\CheckCarApp.
