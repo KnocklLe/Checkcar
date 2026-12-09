@@ -7,10 +7,10 @@
     <Company>CheckCar</Company>
     <Product>CheckCar</Product>
     <Version>0.8.0</Version>
-    <!-- Adresse où sont publiées les nouvelles versions (mises à jour automatiques), à choisir et créer vous-même :
-         dépôt GitHub (https://github.com/compte/depot), site web ou dossier partagé. Vide = pas de mise à jour.
-         Elle peut aussi être réglée dans l'appli (menu « Mises à jour… »). -->
-    <CheckCarUpdateSource></CheckCarUpdateSource>
+    <!-- Adresse où sont publiées les nouvelles versions (mises à jour automatiques) : les releases du dépôt GitHub.
+         Chaque version doit y être publiée en release (installateur, .nupkg, releases.win.json). Vide = pas de mise à jour.
+         Un utilisateur peut la remplacer dans l'appli (menu « Mises à jour… »). -->
+    <CheckCarUpdateSource>https://github.com/KnocklLe/Checkcar</CheckCarUpdateSource>
     <!-- Interface en français : inutile d'embarquer les messages .NET des autres langues -->
     <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
   </PropertyGroup>

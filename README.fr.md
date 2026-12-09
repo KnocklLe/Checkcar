@@ -1,0 +1,109 @@
+# CheckCar — Diagnostic OBD-II pour Windows
+
+[English](README.md) · **Français**
+
+Application Windows (C# / .NET 10 / WPF) qui se connecte à un adaptateur **ELM327** branché sur la prise OBD d'une voiture. L'interface est en français.
+
+## Télécharger
+
+La dernière version est sur la page [Releases](https://github.com/KnocklLe/Checkcar/releases/latest) : téléchargez **CheckCarApp-win-Setup.exe** et double-cliquez dessus (Windows 10 ou 11, 64 bits ; rien d'autre à installer). Sans voiture, choisissez **Simulateur (démo sans voiture)** sur la page de connexion.
+
+## Lancer depuis le code source
+
+```powershell
+dotnet run --project src/CheckCar.App
+```
+
+Sans voiture, choisissez **Simulateur (démo sans voiture)** puis cliquez sur **Se connecter**.
+
+## Fabriquer l'installateur
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1
+```
+
+Le script lance les tests, publie l'application avec .NET inclus (rien à installer sur le PC de destination), puis fabrique avec [Velopack](https://velopack.io) (licence MIT) :
+
+| Fichier (`artifacts\installer`) | Usage |
+|---|---|
+| `CheckCarApp-win-Setup.exe` | L'installateur à donner aux utilisateurs |
+| `CheckCarApp-win-Portable.zip` | Version sans installation (dézipper puis lancer `CheckCar.exe`) |
+| `*.nupkg`, `releases.win.json` | Pour les mises à jour automatiques (voir plus bas) |
+
+La version vient de `Directory.Build.props`. Relancer le script avec le même numéro remplace la version déjà fabriquée.
+
+**Installation** : double-clic sur `Setup.exe`, sans droits administrateur. CheckCar s'installe pour l'utilisateur dans `%LOCALAPPDATA%\CheckCarApp`, avec un raccourci sur le Bureau et dans le menu Démarrer. On le désinstalle depuis *Paramètres → Applications installées*. L'historique des check-ups (`%LOCALAPPDATA%\CheckCar\Historique`) est conservé.
+
+**Avertissement de Windows** : l'installateur n'est pas signé. Si on le télécharge depuis Internet, Windows affiche « Windows a protégé votre ordinateur » : cliquer sur *Informations complémentaires* puis *Exécuter quand même*. Pour supprimer ce message, il faut un certificat de signature de code (payant) et l'option `--signParams` de `vpk pack`.
+
+L'icône (`src/CheckCar.App/Assets/CheckCar.ico`) se régénère avec `installer\make-icon.ps1`.
+
+## Mises à jour automatiques
+
+À partir de la version qui suit la 0.8.0, l'adresse des mises à jour est intégrée : ce sont les **releases du dépôt GitHub** [KnocklLe/Checkcar](https://github.com/KnocklLe/Checkcar/releases) (propriété `CheckCarUpdateSource` de `Directory.Build.props`). Au démarrage, une version installée y cherche une version plus récente ; s'il y en a une, un bandeau propose de l'installer (téléchargement, souvent partiel, puis redémarrage). CheckCar n'envoie aucune donnée : il demande seulement la liste des versions. La vérification au démarrage peut être coupée, et l'adresse remplacée, dans l'application (lien **Mises à jour…** en bas du menu, enregistré dans `%LOCALAPPDATA%\CheckCar\mises-a-jour.json`). Ne fonctionne qu'avec la version installée (pas en développement ni en portable), et seulement si le dépôt reste **public**.
+
+Publier une nouvelle version :
+
+1. augmenter `<Version>` dans `Directory.Build.props`, puis fabriquer l'installateur : `powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1` ;
+2. l'envoyer en release GitHub (avec l'outil `gh` connecté au compte du dépôt) :
+   `dotnet vpk upload github --repoUrl https://github.com/KnocklLe/Checkcar --token (gh auth token) --outputDir artifacts\installer --publish --releaseName "CheckCar 0.9.0" --tag v0.9.0`
+
+Gardez les anciennes versions dans `artifacts\installer` : Velopack s'en sert pour fabriquer des mises à jour partielles plus légères. Pour publier ailleurs (site web ou dossier partagé : copier tout le dossier `artifacts\installer` à cette adresse), changer `CheckCarUpdateSource` ou utiliser `build-installer.ps1 -UpdateSource <adresse>`.
+
+## Contrôle avant achat d'occasion
+
+Sur la page **Check-up et rapport**, le type « Contrôle avant achat d'occasion » ajoute au check-up (et au PDF) :
+
+- le **numéro de châssis enregistré dans chaque calculateur** (UDS `22 F190`, KWP `1A 90`), comparé à celui de la voiture : un calculateur venant d'une autre voiture est signalé (tableau de bord ou moteur = alerte forte, car le kilométrage peut ne pas être le bon) ;
+- le **kilométrage enregistré par le calculateur moteur** (PID `A6`, surtout depuis 2019) comparé à celui du compteur saisi (écart toléré : 1 000 km ou 3 %) ;
+- les **codes effacés juste avant la vente** (moins de 100 km ou de quelques démarrages), les autotests pas encore faits, un code permanent sans code confirmé (« effacé mais pas réparé »), le roulage voyant allumé ;
+- un verdict (Rien de suspect / Points à vérifier / Méfiance) et la liste de ce qu'il faut vérifier soi-même (carte grise, HistoVec, factures, contrôle technique, essai).
+
+## Fiches d'aide par code défaut
+
+Sous chaque code (pages *Codes défaut*, *Tous les calculateurs*, bilan du check-up), « 💡 Que faire ? » donne les causes probables (de la plus fréquente à la plus rare), les vérifications faisables soi-même, si l'on peut rouler, et un ordre de prix indicatif. 37 fiches couvrent les familles de codes les plus courantes (`src/CheckCar.Core/Dtc/dtc-aide-fr.txt`, modifiable) ; les autres codes reçoivent une démarche générale. Le PDF reprend les fiches des codes relevés.
+
+## Trajets
+
+Sur **Données en direct**, « Enregistrer un trajet » garde toutes les mesures cochées (jusqu'à 4 heures) ; les autres pages sont verrouillées pendant l'enregistrement, et le trajet est sauvegardé à l'arrêt, à la déconnexion ou à la fermeture (`%LOCALAPPDATA%\CheckCar\Trajets`). La page **Trajets** (accessible sans voiture) affiche le résumé (durée, distance calculée à partir de la vitesse, vitesses, régime, température, tension, alertes) et permet de **relire** le trajet : lecture ×1 à ×60, curseur, valeurs à l'instant choisi, courbe glissante et vue d'ensemble, export CSV.
+
+## Tous les calculateurs (ABS, airbags…)
+
+La page **Tous les calculateurs** (et l'étape du check-up du même nom) lit les codes défaut des calculateurs autres que le moteur, comme une valise de garage :
+
+1. **Recherche** : CheckCar envoie « présence testeur » (UDS `3E 00`) aux adresses habituelles de la marque (Renault/Dacia/Nissan, groupe VW, Ford, Toyota, Hyundai/Kia ; celles de toutes ces marques si elle est inconnue) et note qui répond. La *recherche approfondie* essaie toutes les adresses (`700`–`7F7` en CAN 11 bits, `00`–`FF` en 29 bits), environ 1 minute.
+2. **Lecture** : codes défaut en UDS (`19 02`) ou, à défaut, en KWP2000 (`18 02`), avec le type de panne (« circuit ouvert »…) et l'état (présent, mémorisé, en attente) ; identification UDS (nom système, référence, version du logiciel).
+3. **Effacement** d'un seul calculateur à la fois (`14 FF FF FF` / `14 FF 00`), après confirmation (avertissement renforcé pour les airbags). Le moteur et la boîte s'effacent depuis la page *Codes défaut*.
+
+L'adaptateur est remis en mode OBD normal à la fin, même en cas d'annulation ; les autres pages sont bloquées pendant la recherche.
+
+Limites : véhicules **CAN** uniquement (la plupart depuis 2008) ; le nom d'un calculateur déduit de son adresse est marqué « probable » ; certains constructeurs (PSA, BMW, Mercedes récents) utilisent des adresses ou une passerelle sécurisée que ce scan générique ne voit pas toujours ; lecture et effacement seulement (pas de codage ni de réglages).
+
+## Lancer les tests
+
+```powershell
+dotnet test CheckCar.slnx
+```
+
+## Organisation
+
+| Projet | Rôle |
+|---|---|
+| `src/CheckCar.Core` | Protocole ELM327, décodage des réponses (CAN 11/29 bits, ISO 9141, KWP, J1850), VIN, codes défaut, scan des calculateurs (UDS). Sans interface, entièrement testable. |
+| `src/CheckCar.Transport` | Liaisons : port COM (USB / Bluetooth classique), WiFi (TCP), simulateur de voiture. |
+| `src/CheckCar.App` | Interface WPF (thème Windows 11). |
+| `src/CheckCar.Reports` | Rapport PDF du check-up (QuestPDF, licence Community). |
+| `tests/CheckCar.Tests` | Tests unitaires (trames réelles, connexion complète au simulateur). |
+| `installer` | Fabrication de l'installateur et de l'icône. |
+
+## Avancement
+
+- [x] **Phase 0** : solution, simulateur, tests
+- [x] **Phase 1** : connexion (COM / WiFi / démo), détection du protocole, VIN, voyant moteur, batterie, calculateurs, journal
+- [x] **Phase 2** : codes défaut confirmés / en attente / permanents, effacement avec confirmation, 437 descriptions en français (moteur, châssis, carrosserie, réseau) (`src/CheckCar.Core/Dtc/dtc-fr.tsv`, modifiable)
+- [x] **Phase 3** : données en direct — 46 mesures connues (`src/CheckCar.Core/Live/PidRegistry.cs`), requêtes groupées en CAN (6 mesures par requête, repli automatique), tuiles avec mini-courbe, grand graphique avec info-bulle et vue tableau, pause, export CSV (Excel, format français)
+- [x] **Phase 4** : tests antipollution — autotests depuis l'effacement et pendant le trajet (essence et diesel), compteurs depuis l'effacement, données figées (mode 02), résultats détaillés avec limites (mode 06, CAN), bilan copiable (`src/CheckCar.Core/Emissions`)
+- [x] **Phase 5** : check-up en un clic, rapport PDF, historique
+- [x] **Phase 6** : installateur Windows en un clic (Velopack), icône, version affichée dans l'application
+- [x] **Phase 7** : scan de tous les calculateurs (UDS / KWP2000 sur CAN) — ABS, airbags, habitacle, tableau de bord, direction… : codes défaut avec type de panne, référence et logiciel, effacement calculateur par calculateur, ajouté au check-up et au PDF (`src/CheckCar.Core/Uds`)
+- [x] **Phase 8** : vérification de l'adaptateur à la connexion (copie, commandes refusées, réactivité), contrôle avant achat d'occasion, fiches d'aide par code défaut, enregistrement et relecture de trajets, mises à jour automatiques (releases GitHub)
