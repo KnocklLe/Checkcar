@@ -1,0 +1,312 @@
+﻿<UserControl x:Class="CheckCar.App.Views.EmissionsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:CheckCar.App.ViewModels"
+             xmlns:controls="clr-namespace:CheckCar.App.Controls"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:EmissionsViewModel}"
+             d:DesignWidth="960" d:DesignHeight="900">
+    <Grid Margin="32,24,20,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- En-tête -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Style="{StaticResource PageTitle}" Text="Tests antipollution" />
+            <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                       Text="{Binding VehicleText, TargetNullValue='Autotests du système antipollution, données figées et résultats détaillés.'}" />
+        </StackPanel>
+
+        <!-- Actions -->
+        <StackPanel Grid.Row="1" Margin="0,0,12,12">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Relire" MinWidth="120" Margin="0,0,8,0"
+                        Style="{DynamicResource AccentButtonStyle}" Command="{Binding ReadCommand}" />
+                <Button Content="Copier le bilan" Command="{Binding CopyCommand}" />
+            </StackPanel>
+            <ProgressBar IsIndeterminate="True" Height="4" Margin="0,12,0,0"
+                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding StatusMessage}"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
+            <Border Margin="0,10,0,0" Padding="12" CornerRadius="6" BorderThickness="1"
+                    BorderBrush="{StaticResource DangerBrush}"
+                    Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                    Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVisibility}}">
+                <TextBlock TextWrapping="Wrap" Text="{Binding ErrorMessage}" />
+            </Border>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+            <StackPanel Visibility="{Binding HasRead, Converter={StaticResource BoolToVisibility}}">
+
+                <!-- Verdict -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding VerdictTitle}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding VerdictLevel}" Value="Warning">
+                                            <Setter Property="Foreground" Value="{StaticResource WarnTextBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding VerdictLevel}" Value="Danger">
+                                            <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding MilText}" FontSize="15" Margin="0,6,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding MilOn}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource CardDetail}" Text="{Binding VerdictDetail}" Margin="0,8,0,0" />
+                        <TextBlock Style="{StaticResource CardDetail}" Text="{Binding CountersText}"
+                                   Visibility="{Binding CountersText, Converter={StaticResource NullToVisibility}}" />
+                    </StackPanel>
+                </Border>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Autotests -->
+                    <Border Grid.Column="0" Style="{StaticResource Card}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="Autotests (moniteurs)" />
+                            <ItemsControl ItemsSource="{Binding Monitors}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:MonitorRow}">
+                                        <Border BorderThickness="0,0,0,1" Padding="0,8"
+                                                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="32" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <Border Width="22" Height="22" CornerRadius="11" VerticalAlignment="Top" Margin="0,1,0,0">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="{StaticResource WarnBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsComplete}" Value="True">
+                                                                    <Setter Property="Background" Value="{StaticResource OkBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               Foreground="White" FontSize="12" FontWeight="Bold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Text" Value="…" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsComplete}" Value="True">
+                                                                        <Setter Property="Text" Value="✔" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+
+                                                <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Description}" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                                    <TextBlock Text="{Binding StatusText}" HorizontalAlignment="Right" FontWeight="SemiBold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{StaticResource WarnTextBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsComplete}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding CycleText}" HorizontalAlignment="Right"
+                                                               Visibility="{Binding CycleText, Converter={StaticResource NullToVisibility}}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Style="{StaticResource CardDetail}" Text="{Binding UnsupportedText}" Margin="0,10,0,0"
+                                       Visibility="{Binding UnsupportedText, Converter={StaticResource NullToVisibility}}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Données figées -->
+                    <Border Grid.Column="1" Style="{StaticResource Card}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="Données figées" />
+
+                            <StackPanel Visibility="{Binding HasFreezeFrame, Converter={StaticResource InverseBoolToVisibility}}">
+                                <TextBlock Text="Aucune donnée figée enregistrée." FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource CardDetail}"
+                                           Text="Le calculateur enregistre l'état du moteur quand il mémorise un code défaut confirmé. L'effacement des codes les supprime aussi." />
+                            </StackPanel>
+
+                            <ItemsControl ItemsSource="{Binding FreezeFrames}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:FreezeFrameCard}">
+                                        <StackPanel Margin="0,0,0,8">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" />
+                                            <TextBlock Style="{StaticResource Muted}" Text="{Binding Description}" Margin="0,2,0,8" />
+                                            <ItemsControl ItemsSource="{Binding Values}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="{x:Type vm:FreezeFrameRow}">
+                                                        <Border BorderThickness="0,0,0,1" Padding="0,5"
+                                                                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Margin="0,0,12,0"
+                                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding Text}" FontWeight="SemiBold"
+                                                                           TextAlignment="Right" MaxWidth="220" TextWrapping="Wrap" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,4,0,0"
+                                       Visibility="{Binding HasFreezeFrame, Converter={StaticResource BoolToVisibility}}"
+                                       Text="Ces valeurs ont été enregistrées au moment où le défaut est apparu : elles montrent dans quelles conditions il s'est produit (moteur froid, en charge, au ralenti…)." />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Mode 06 -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="Résultats détaillés des autotests (mode 06)" Margin="0,0,0,4" />
+                        <TextBlock Text="{Binding Mode06Summary}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Visibility="{Binding Mode06Summary, Converter={StaticResource NullToVisibility}}" />
+                        <TextBlock Text="{Binding Mode06Message}" TextWrapping="Wrap"
+                                   Visibility="{Binding Mode06Message, Converter={StaticResource NullToVisibility}}" />
+                        <TextBlock Style="{StaticResource CardDetail}"
+                                   Text="Pour chaque autotest, la valeur mesurée par le calculateur et la plage qu'elle doit respecter. Une valeur proche d'une limite signale une pièce qui faiblit, avant même que le voyant ne s'allume." />
+
+                        <Expander Margin="0,12,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                  IsExpanded="{Binding Mode06Expanded}"
+                                  Visibility="{Binding HasMode06, Converter={StaticResource BoolToVisibility}}">
+                            <Expander.Header>
+                                <TextBlock Text="Voir tous les résultats" />
+                            </Expander.Header>
+                            <StackPanel Grid.IsSharedSizeScope="True">
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Value" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Limits" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Gauge" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Style="{StaticResource ColumnHeader}" Text="Test" />
+                                    <TextBlock Grid.Column="1" Style="{StaticResource ColumnHeader}" Text="Mesure" Margin="16,0,0,0" TextAlignment="Right" />
+                                    <TextBlock Grid.Column="2" Style="{StaticResource ColumnHeader}" Text="Plage autorisée" Margin="16,0,0,0" />
+                                    <TextBlock Grid.Column="4" Style="{StaticResource ColumnHeader}" Text="Résultat" Margin="16,0,0,0" />
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{Binding TestGroups}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:TestGroup}">
+                                            <StackPanel Margin="0,10,0,0">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,0,0,2" />
+                                                <ItemsControl ItemsSource="{Binding Tests}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate DataType="{x:Type vm:TestRow}">
+                                                            <Border BorderThickness="0,0,0,1" Padding="0,6"
+                                                                    BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Value" />
+                                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Limits" />
+                                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Gauge" />
+                                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                                    <TextBlock Grid.Column="1" Text="{Binding ValueText}" FontWeight="SemiBold"
+                                                                               Margin="16,0,0,0" TextAlignment="Right" VerticalAlignment="Center" />
+                                                                    <TextBlock Grid.Column="2" Text="{Binding LimitsText}" Margin="16,0,0,0" VerticalAlignment="Center"
+                                                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                                    <controls:RangeIndicator Grid.Column="3" Width="130" Margin="16,0,0,0" VerticalAlignment="Center"
+                                                                                             Value="{Binding Value}" Minimum="{Binding Min}" Maximum="{Binding Max}"
+                                                                                             OpenMaximum="{Binding OpenMaximum}" Passed="{Binding Passed}"
+                                                                                             TrackBrush="{DynamicResource ChartAxisBrush}"
+                                                                                             BandBrush="{DynamicResource ChartSeriesBrush}"
+                                                                                             MarkerBrush="{DynamicResource ChartSeriesBrush}"
+                                                                                             FailBrush="{StaticResource DangerBrush}"
+                                                                                             TickBrush="{DynamicResource ChartTextMutedBrush}"
+                                                                                             Visibility="{Binding HasLimits, Converter={StaticResource BoolToVisibility}}" />
+                                                                    <TextBlock Grid.Column="4" Text="{Binding StatusText}" Margin="16,0,0,0" MinWidth="86"
+                                                                               VerticalAlignment="Center" FontWeight="SemiBold">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock">
+                                                                                <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding HasLimits}" Value="False">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                                                        <Setter Property="FontWeight" Value="Normal" />
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                                                                                        <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+                                                                </Grid>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Style="{StaticResource CardDetail}" Margin="0,10,0,0"
+                                           Text="« Info » : compteur sans limite (par exemple les ratés d'allumage par cylindre). Les tests « définis par le constructeur » n'ont pas de nom normalisé." />
+                            </StackPanel>
+                        </Expander>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

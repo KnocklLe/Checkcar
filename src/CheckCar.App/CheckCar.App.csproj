@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>CheckCar.App</RootNamespace>
+    <AssemblyName>CheckCar</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\CheckCar.ico</ApplicationIcon>
+    <!-- Point d'entrée personnalisé (Program.cs) : Velopack doit passer avant le démarrage de WPF -->
+    <StartupObject>CheckCar.App.Program</StartupObject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\CheckCar.ico" />
+  </ItemGroup>
+
+  <!-- Adresse des mises à jour intégrée à l'appli (propriété CheckCarUpdateSource, vide = aucune) -->
+  <ItemGroup>
+    <AssemblyMetadata Include="CheckCarUpdateSource" Value="$(CheckCarUpdateSource)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CheckCar.Core\CheckCar.Core.csproj" />
+    <ProjectReference Include="..\CheckCar.Transport\CheckCar.Transport.csproj" />
+    <ProjectReference Include="..\CheckCar.Reports\CheckCar.Reports.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
+</Project>

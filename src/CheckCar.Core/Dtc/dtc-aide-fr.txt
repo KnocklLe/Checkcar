@@ -1,0 +1,399 @@
+# Fiches d'aide par code défaut : causes probables, vérifications, conduite, ordre de prix.
+# Format :
+#   [P0300-P0312, P0316]       codes ou plages de codes (même lettre), séparés par des virgules
+#   titre: ...                 titre de la fiche
+#   cause: ...                 une ligne par cause, de la plus fréquente à la plus rare
+#   verif: ...                 une ligne par vérification faisable soi-même
+#   conduite: ...              peut-on rouler ?
+#   prix: ...                  ordre de prix indicatif (pièce et main-d'œuvre, garage indépendant, France)
+# Le code exact l'emporte sur une plage ; la plage la plus étroite l'emporte sur une plus large.
+# Vous pouvez compléter ce fichier : il est intégré à l'application à la compilation.
+
+[P0300-P0312, P0316]
+titre: Ratés d'allumage
+cause: Bougie d'allumage usée (à changer en général tous les 30 000 à 60 000 km)
+cause: Bobine d'allumage défaillante
+cause: Injecteur encrassé ou qui fuit
+cause: Prise d'air à l'admission
+cause: Compression faible sur un cylindre (soupape, segments, joint de culasse)
+verif: Si le code désigne un cylindre (P0301 = cylindre 1…), échangez sa bobine avec celle du cylindre voisin, effacez et roulez : si le défaut change de cylindre, c'est la bobine.
+verif: Regardez dans le carnet d'entretien quand les bougies ont été changées.
+verif: Le moteur tremble-t-il au ralenti ? Le défaut apparaît-il moteur froid seulement ?
+conduite: Voyant moteur qui clignote : réduisez l'allure et faites réparer vite, l'essence non brûlée détruit le catalyseur.
+prix: Bougies 80 à 200 € · bobine 80 à 250 € · injecteur 150 à 400 €
+
+[P0171, P0174]
+titre: Mélange trop pauvre (trop d'air ou pas assez d'essence)
+cause: Prise d'air : durite fissurée, joint du collecteur d'admission, tuyau de dépression
+cause: Débitmètre d'air encrassé
+cause: Pression d'essence trop faible (filtre bouché, pompe fatiguée)
+cause: Sonde lambda amont qui mesure mal
+verif: Moteur au ralenti, écoutez un sifflement côté admission et inspectez les durites en caoutchouc.
+verif: Dans « Données en direct », la correction long terme reste au-dessus de +10 % : le calculateur compense un manque d'essence.
+verif: Si la correction redescend en accélérant, c'est plutôt une prise d'air ; si elle augmente, plutôt l'alimentation en essence.
+conduite: Roulable à court terme, mais un mélange pauvre fait chauffer le moteur : ne tardez pas.
+prix: Durite 30 à 150 € · débitmètre 100 à 300 € · pompe à essence 300 à 700 €
+
+[P0172, P0175]
+titre: Mélange trop riche (trop d'essence)
+cause: Injecteur qui fuit ou reste ouvert
+cause: Filtre à air très encrassé
+cause: Débitmètre d'air qui mesure mal
+cause: Capteur de température moteur faux (le moteur se croit froid)
+cause: Pression d'essence trop forte (régulateur)
+verif: Contrôlez l'état du filtre à air.
+verif: Dans « Données en direct », vérifiez que la température moteur monte normalement vers 85-95 °C.
+verif: Odeur d'essence à l'échappement ou fumée noire ?
+conduite: Roulable, mais la consommation augmente et le catalyseur s'abîme à la longue.
+prix: Filtre à air 20 à 60 € · débitmètre 100 à 300 € · injecteur 150 à 400 €
+
+[P0420-P0424, P0430-P0434]
+titre: Catalyseur peu efficace
+cause: Catalyseur usé (fréquent après 150 000 km ou après des ratés d'allumage)
+cause: Sonde lambda aval (après le catalyseur) défaillante
+cause: Fuite à l'échappement avant la sonde aval
+cause: Autre défaut moteur non réparé (ratés, mélange riche) qui fausse la mesure
+verif: Réparez d'abord les autres codes moteur (ratés, mélange) : ils provoquent souvent celui-ci.
+verif: Dans « Données en direct », la sonde aval doit rester assez stable (vers 0,6 à 0,8 V) ; si elle oscille comme la sonde amont, le catalyseur ne fait plus son travail.
+verif: Écoutez un bruit d'échappement (fuite) au démarrage à froid.
+conduite: Pas urgent pour la mécanique, mais la voiture sera recalée au contrôle technique (contre-visite).
+prix: Sonde lambda 80 à 250 € · catalyseur 400 à 1 500 €
+
+[P0030-P0064]
+titre: Chauffage de sonde lambda
+cause: Résistance de chauffage de la sonde coupée (sonde à changer)
+cause: Fusible ou relais du chauffage des sondes
+cause: Connecteur oxydé ou fils abîmés près de l'échappement
+verif: Contrôlez le fusible des sondes lambda (voir la notice).
+verif: Inspectez le connecteur de la sonde concernée (fils fondus, oxydation).
+conduite: Roulable : la régulation est moins précise à froid, la consommation augmente un peu.
+prix: Sonde lambda 80 à 250 € · fusible quelques euros
+
+[P0130-P0167]
+titre: Sonde lambda (à oxygène)
+cause: Sonde usée ou lente (fréquent après 100 000 km)
+cause: Connecteur ou câblage abîmé
+cause: Fuite à l'échappement près de la sonde
+cause: Mélange mal dosé par ailleurs (voir les autres codes)
+verif: Dans « Données en direct », une sonde amont saine oscille vite entre 0,1 et 0,9 V moteur chaud.
+verif: « Sonde 1 » est avant le catalyseur, « sonde 2 » après ; « rangée 1 » est le côté du cylindre n° 1.
+verif: Inspectez le connecteur et les fils de la sonde.
+conduite: Roulable, mais consommation et pollution en hausse ; le catalyseur peut souffrir à la longue.
+prix: Sonde lambda 80 à 250 €
+
+[P0100-P0104]
+titre: Débitmètre d'air (mesure de l'air aspiré)
+cause: Débitmètre encrassé ou défaillant
+cause: Connecteur mal branché ou oxydé
+cause: Prise d'air entre le débitmètre et le moteur
+cause: Filtre à air bouché
+verif: Vérifiez que le connecteur du débitmètre est bien enclenché.
+verif: Contrôlez la durite entre le filtre à air et le papillon (fissure, collier desserré).
+verif: Un nettoyant spécial débitmètre (environ 10 €) suffit parfois ; ne touchez pas le fil sensible.
+conduite: Roulable, souvent avec moins de puissance (mode dégradé).
+prix: Nettoyage 10 à 60 € · débitmètre 100 à 300 €
+
+[P0105-P0109]
+titre: Capteur de pression d'admission
+cause: Capteur encrassé (huile, calamine) ou défaillant
+cause: Tuyau de dépression du capteur fendu ou débranché
+cause: Connecteur oxydé
+verif: Contact mis moteur arrêté, la pression d'admission doit être proche de la pression atmosphérique (environ 100 kPa).
+verif: Contrôlez le petit tuyau et le connecteur du capteur.
+conduite: Roulable, puissance souvent réduite.
+prix: Capteur 50 à 200 €
+
+[P0110-P0114]
+titre: Capteur de température d'air d'admission
+cause: Capteur défaillant (souvent intégré au débitmètre)
+cause: Connecteur ou fils abîmés
+verif: Moteur froid, la température d'air doit être proche de la température extérieure.
+conduite: Roulable, effet léger sur le dosage.
+prix: Capteur 30 à 150 €
+
+[P0115-P0119, P0125]
+titre: Capteur de température moteur
+cause: Sonde de température défaillante
+cause: Connecteur oxydé
+cause: Niveau de liquide de refroidissement trop bas (la sonde mesure de l'air)
+verif: Moteur froid, vérifiez le niveau du liquide de refroidissement (jamais bouchon ouvert moteur chaud).
+verif: Dans « Données en direct », la température doit partir de la température ambiante et monter régulièrement.
+conduite: Prudence : surveillez l'aiguille de température, le ventilateur peut ne plus se déclencher au bon moment.
+prix: Sonde 40 à 150 €
+
+[P0128]
+titre: Moteur qui chauffe trop lentement (thermostat)
+cause: Thermostat bloqué ouvert (cause très fréquente)
+cause: Sonde de température moteur défaillante
+verif: Dans « Données en direct », le moteur doit atteindre 80 à 90 °C après 10 à 15 minutes de route.
+verif: Le chauffage de l'habitacle reste tiède en hiver ?
+conduite: Roulable, mais consommation en hausse et chauffage moins efficace.
+prix: Thermostat 100 à 300 €
+
+[P0217]
+titre: Surchauffe moteur
+cause: Manque de liquide de refroidissement (fuite)
+cause: Ventilateur de refroidissement en panne
+cause: Pompe à eau ou thermostat bloqué fermé
+cause: Joint de culasse (bulles dans le vase d'expansion, fumée blanche)
+verif: Arrêtez le moteur et laissez refroidir avant d'ouvrir le vase d'expansion.
+verif: Cherchez des traces de liquide sous la voiture et autour du moteur.
+conduite: Ne roulez pas : une surchauffe peut détruire le moteur en quelques minutes.
+prix: Durite 50 à 200 € · pompe à eau 250 à 600 € · joint de culasse 1 000 à 2 500 €
+
+[P0120-P0124, P0220-P0229, P2135-P2138]
+titre: Papillon des gaz ou pédale d'accélérateur
+cause: Boîtier papillon encrassé
+cause: Capteur de position défaillant
+cause: Connecteur oxydé
+verif: Batterie débranchée, un boîtier papillon visible peut se nettoyer au nettoyant carburateur (sans forcer le volet motorisé).
+verif: Après un nettoyage ou un débranchement de batterie, laissez le moteur tourner au ralenti 5 minutes pour qu'il réapprenne.
+conduite: Souvent mode dégradé (puissance très limitée) : prudence pour s'insérer ou dépasser.
+prix: Nettoyage 50 à 100 € · boîtier papillon 200 à 600 € · pédale 100 à 300 €
+
+[P0200-P0212]
+titre: Circuit d'injecteur
+cause: Bobinage d'injecteur coupé
+cause: Connecteur d'injecteur débranché ou oxydé
+cause: Câblage abîmé
+verif: Contrôlez les connecteurs des injecteurs (souvent sous un cache en plastique).
+conduite: Le cylindre concerné peut ne plus fonctionner : faites réparer rapidement.
+prix: Injecteur essence 150 à 400 € · injecteur diesel 300 à 700 €
+
+[P0087, P0088, P0190-P0194]
+titre: Pression de carburant (rampe d'injection)
+cause: Filtre à carburant colmaté (diesel surtout)
+cause: Capteur de pression de rampe défaillant
+cause: Régulateur de pression
+cause: Pompe haute pression fatiguée
+verif: Vérifiez la date du dernier remplacement du filtre à gazole (souvent tous les 30 000 à 60 000 km).
+verif: Le moteur a-t-il du mal à démarrer ou des trous à l'accélération ?
+conduite: Roulable avec prudence ; un calage en circulation est possible.
+prix: Filtre 50 à 120 € · capteur 80 à 250 € · pompe haute pression 800 à 2 000 €
+
+[P0230-P0232]
+titre: Pompe à essence (commande)
+cause: Relais ou fusible de la pompe
+cause: Connecteur de pompe oxydé
+cause: Pompe en fin de vie
+verif: Au contact, on entend normalement la pompe ronronner 2 secondes sous le siège arrière.
+verif: Contrôlez le fusible et le relais de la pompe.
+conduite: Risque de panne sèche moteur : ne partez pas loin.
+prix: Relais 15 à 50 € · pompe 300 à 700 €
+
+[P0234, P0236-P0238, P0299, P2263]
+titre: Pression de turbo
+cause: Durite de suralimentation percée ou déboîtée
+cause: Électrovanne ou actionneur de turbo grippé
+cause: Capteur de pression de suralimentation
+cause: Turbo usé (jeu, fuite d'huile)
+verif: Moteur chaud, accélérez : un sifflement anormal ou un bruit de souffle indique une fuite.
+verif: Inspectez les gros tuyaux entre turbo, échangeur et moteur (traces d'huile, colliers).
+verif: Le petit tuyau de dépression de la vanne du turbo est-il bien branché et sans fissure ?
+conduite: Mode dégradé fréquent : roulable doucement ; fumée bleue ou bruit de sirène = arrêter, le turbo peut casser.
+prix: Durite 50 à 200 € · électrovanne 80 à 200 € · turbo 800 à 2 000 €
+
+[P0335-P0339]
+titre: Capteur de vilebrequin (régime moteur)
+cause: Capteur défaillant (souvent à chaud)
+cause: Connecteur ou fils abîmés
+cause: Cible du volant moteur sale ou abîmée
+verif: Le moteur cale-t-il à chaud et redémarre-t-il une fois refroidi ? Signe typique de ce capteur.
+conduite: Risque de calage ou de non-démarrage : évitez les longs trajets.
+prix: Capteur 80 à 250 €
+
+[P0340-P0349, P0365-P0369, P0390-P0394]
+titre: Capteur d'arbre à cames
+cause: Capteur défaillant
+cause: Connecteur oxydé ou fils abîmés
+cause: Distribution décalée (courroie ou chaîne)
+verif: Inspectez le connecteur du capteur.
+verif: Bruit de cliquetis au démarrage à froid ? Pensez à la chaîne de distribution.
+conduite: Démarrages plus longs, parfois calage : faites vérifier.
+prix: Capteur 60 à 200 €
+
+[P0010-P0015, P0020-P0025]
+titre: Calage variable de distribution (déphaseur)
+cause: Niveau d'huile bas ou huile trop vieille (cause fréquente)
+cause: Électrovanne du déphaseur encrassée
+cause: Déphaseur usé
+verif: Vérifiez le niveau d'huile et la date de la dernière vidange.
+verif: Bruit de claquement de quelques secondes au démarrage ?
+conduite: Roulable, ralenti parfois instable ; faites la vidange si elle est en retard.
+prix: Vidange 80 à 150 € · électrovanne 100 à 300 € · déphaseur 400 à 1 000 €
+
+[P0016-P0019]
+titre: Décalage entre vilebrequin et arbre à cames (distribution)
+cause: Chaîne de distribution détendue ou courroie qui a sauté une dent
+cause: Déphaseur d'arbre à cames usé
+cause: Capteur de vilebrequin ou d'arbre à cames
+verif: Bruit de chaîne (cliquetis métallique) au démarrage à froid ?
+verif: À l'achat d'une occasion : demandez la facture du dernier remplacement de la distribution.
+conduite: À faire contrôler rapidement : une distribution qui casse peut détruire le moteur.
+prix: Capteur 60 à 250 € · kit de distribution 500 à 2 000 €
+
+[P0325-P0334]
+titre: Capteur de cliquetis
+cause: Capteur défaillant ou mal serré
+cause: Connecteur ou fils abîmés
+cause: Vrai cliquetis (carburant de mauvaise qualité, calamine)
+verif: Utilisez le carburant recommandé par le constructeur (SP95 ou SP98).
+conduite: Roulable, avec parfois moins de puissance (avance à l'allumage réduite).
+prix: Capteur 80 à 250 €
+
+[P0400-P0409, P0486-P0489]
+titre: Recirculation des gaz d'échappement (vanne EGR)
+cause: Vanne EGR encrassée par la calamine (très fréquent en diesel, trajets courts)
+cause: Capteur de position de la vanne
+cause: Conduits EGR bouchés
+verif: Faites de temps en temps un trajet de 20 minutes sur voie rapide pour limiter l'encrassement.
+verif: Dans « Données en direct », comparez la commande et la position de la vanne EGR si elles sont disponibles.
+conduite: Roulable, parfois en mode dégradé (perte de puissance).
+prix: Nettoyage 100 à 250 € · vanne EGR 200 à 600 €
+
+[P0440-P0457, P0496]
+titre: Récupération des vapeurs d'essence (EVAP)
+cause: Bouchon de réservoir mal fermé ou joint usé (cause la plus fréquente)
+cause: Électrovanne de purge du canister
+cause: Tuyau fendu entre réservoir et moteur
+verif: Resserrez le bouchon jusqu'au clic, vérifiez son joint, puis effacez le code et roulez quelques jours.
+verif: Odeur d'essence autour de la voiture ?
+conduite: Aucun risque pour le moteur ; il faudra le régler avant le contrôle technique.
+prix: Bouchon 15 à 40 € · électrovanne 50 à 150 € · recherche de fuite 80 à 150 €
+
+[P0480-P0485, P0691-P0694]
+titre: Ventilateur de refroidissement
+cause: Relais ou fusible du ventilateur
+cause: Moto-ventilateur en panne
+cause: Résistance ou module de commande du ventilateur
+verif: Moteur chaud au ralenti (ou climatisation allumée), le ventilateur doit se mettre en marche.
+verif: Contrôlez les fusibles et relais du ventilateur.
+conduite: Prudence dans les bouchons et en été : surveillez la température moteur.
+prix: Relais 15 à 50 € · moto-ventilateur 150 à 500 €
+
+[P0500-P0503]
+titre: Capteur de vitesse du véhicule
+cause: Capteur de vitesse (ou capteur de roue ABS utilisé pour la vitesse)
+cause: Connecteur ou fils abîmés
+verif: Le compteur de vitesse fonctionne-t-il normalement ? Le régulateur de vitesse s'engage-t-il ?
+verif: Lisez aussi les codes de l'ABS (page « Tous les calculateurs ») : ils désignent souvent la roue en cause.
+conduite: Roulable ; le régulateur et la boîte automatique peuvent mal fonctionner.
+prix: Capteur 50 à 200 €
+
+[P0505-P0507]
+titre: Régulation du ralenti
+cause: Boîtier papillon ou vanne de ralenti encrassé
+cause: Prise d'air
+cause: Batterie débranchée récemment (réapprentissage à faire)
+verif: Après un débranchement de batterie, laissez le moteur tourner au ralenti 5 à 10 minutes, accessoires coupés.
+verif: Écoutez un sifflement de prise d'air au ralenti.
+conduite: Roulable ; risque de calage à l'arrêt.
+prix: Nettoyage 50 à 100 € · vanne de ralenti 80 à 250 €
+
+[P0520-P0524]
+titre: Pression d'huile moteur
+cause: Niveau d'huile bas
+cause: Capteur (manocontact) de pression d'huile défaillant
+cause: Pompe à huile ou crépine bouchée
+verif: Moteur arrêté depuis 5 minutes, voiture à plat, vérifiez le niveau à la jauge.
+conduite: Si le voyant d'huile s'allume : arrêtez le moteur tout de suite, sans pression d'huile il se détruit très vite.
+prix: Manocontact 30 à 120 € · pompe à huile 400 à 1 200 €
+
+[P0560-P0563, P0620-P0622, P065B]
+titre: Tension de charge ou de batterie
+cause: Batterie usée (souvent après 4 à 6 ans)
+cause: Alternateur ou régulateur de charge défaillant
+cause: Cosse de batterie desserrée ou oxydée, mauvaise masse
+cause: Courroie d'accessoires usée qui patine
+verif: Dans « Données en direct » : 12,4 à 12,7 V moteur arrêté ; 13,8 à 14,7 V moteur tournant.
+verif: Contrôlez le serrage et la propreté des cosses de batterie.
+verif: Un bruit de courroie qui couine au démarrage indique qu'elle patine.
+conduite: Batterie qui ne se recharge plus : la voiture peut s'arrêter en roulant ; ne partez pas loin.
+prix: Batterie 100 à 250 € · courroie 60 à 200 € · alternateur 300 à 700 €
+
+[P0600-P0606, P0610]
+titre: Calculateur moteur
+cause: Tension d'alimentation instable (batterie, masses) faisant croire à une panne du calculateur
+cause: Logiciel à mettre à jour
+cause: Calculateur réellement défaillant (plus rare)
+verif: Vérifiez d'abord la batterie et ses cosses (voir la tension dans « Données en direct »).
+verif: Effacez le code : s'il ne revient pas, c'était souvent une baisse de tension passagère.
+conduite: Variable : si le moteur tourne normalement, faites contrôler sans urgence.
+prix: Mise à jour 80 à 200 € · réparation ou remplacement 300 à 1 500 €
+
+[P0380-P0384, P0670-P0684]
+titre: Bougies de préchauffage (diesel)
+cause: Une ou plusieurs bougies de préchauffage grillées
+cause: Boîtier (relais) de préchauffage
+cause: Connecteur oxydé
+verif: Démarrage difficile par temps froid, fumée blanche les premières secondes ?
+conduite: Roulable ; les démarrages à froid seront difficiles en hiver.
+prix: Bougies 100 à 300 € · boîtier de préchauffage 80 à 250 €
+
+[P2002, P2452-P2463, P244A-P244B]
+titre: Filtre à particules (diesel)
+cause: Filtre colmaté par des trajets courts (régénérations interrompues)
+cause: Capteur de pression différentielle ou ses tuyaux (fendus, bouchés)
+cause: Additif du filtre à particules à refaire (certaines marques)
+cause: Filtre en fin de vie (souvent après 150 000 à 200 000 km)
+verif: Faites un trajet de 20 à 30 minutes sur voie rapide, au-dessus de 2 500 tr/min, pour laisser le filtre se nettoyer.
+verif: Inspectez les deux petits tuyaux du capteur de pression différentielle.
+conduite: Roulable en évitant les trajets courts ; si la voiture passe en mode dégradé, faites-la voir vite.
+prix: Régénération forcée 80 à 150 € · capteur 80 à 200 € · filtre à particules 800 à 2 500 €
+
+[P20E8, P20EE, P20B9, P20BA, P203F, P2BAD]
+titre: Système AdBlue (dépollution des diesels récents)
+cause: Niveau d'AdBlue bas ou AdBlue de mauvaise qualité (cristallisé)
+cause: Injecteur AdBlue bouché
+cause: Pompe ou réchauffeur du réservoir AdBlue
+cause: Capteur d'oxydes d'azote (NOx)
+verif: Faites le plein d'AdBlue avec un produit conforme (norme ISO 22241).
+verif: Des cristaux blancs autour du bouchon d'AdBlue indiquent un AdBlue qui a séché.
+conduite: Attention : après un compte à rebours, la voiture peut refuser de redémarrer. Faites réparer avant la fin du décompte.
+prix: AdBlue 10 à 30 € · injecteur 300 à 700 € · pompe ou réservoir 400 à 1 500 €
+
+[P0700-P0899]
+titre: Boîte de vitesses
+cause: Niveau ou état de l'huile de boîte (vidange jamais faite)
+cause: Électrovanne de commande de la boîte
+cause: Capteur de vitesse de la boîte
+cause: Usure interne de la boîte
+verif: P0700 signifie seulement « le calculateur de boîte a un défaut » : lisez ses codes dans la page « Tous les calculateurs ».
+verif: À-coups au passage des rapports, patinage, passage tardif ?
+verif: Demandez si la vidange de la boîte automatique a été faite (souvent tous les 60 000 km).
+conduite: Si la boîte reste bloquée sur un rapport (mode secours), roulez doucement jusqu'au garage.
+prix: Vidange de boîte 150 à 400 € · électrovanne 200 à 600 € · réparation de boîte 1 500 à 4 000 €
+
+[U0001-U0299]
+titre: Communication entre calculateurs
+cause: Batterie faible ou changée récemment (code ancien souvent sans conséquence)
+cause: Connecteur oxydé ou mal branché sur le calculateur concerné
+cause: Calculateur concerné en panne ou sans alimentation (fusible)
+cause: Fils du réseau CAN abîmés
+verif: Si le code est ancien (mémorisé, plus présent), effacez-le et voyez s'il revient.
+verif: Vérifiez la tension de la batterie dans « Données en direct ».
+verif: Une fonction ne marche plus (ABS, compteur, radio) ? Elle désigne le calculateur muet.
+conduite: Dépend du calculateur concerné ; un défaut ABS ou airbag est à faire voir.
+prix: Effacement gratuit · recherche de panne 80 à 300 € · calculateur 200 à 1 000 €
+
+[C0030-C0059]
+titre: Capteur de vitesse de roue (ABS)
+cause: Capteur de roue sale (boue, limaille) ou défaillant
+cause: Câble du capteur abîmé près de la roue
+cause: Roulement de roue usé ou cible magnétique abîmée
+verif: Le voyant ABS ou ESP est-il allumé ?
+verif: Regardez le câble du capteur à la roue indiquée (frottement, coupure).
+verif: Un bruit de roulement (grondement qui varie avec la vitesse) sur cette roue ?
+conduite: Les freins fonctionnent, mais sans ABS ni ESP : prudence sur route mouillée ou en freinage d'urgence.
+prix: Capteur 50 à 200 € · roulement 150 à 400 €
+
+[B0001-B0099]
+titre: Airbags et prétensionneurs
+cause: Connecteur d'airbag sous un siège avant mal branché (après un déplacement de siège)
+cause: Contacteur tournant du volant usé (le klaxon ou les commandes au volant ne marchent plus)
+cause: Airbag ou prétensionneur défaillant
+cause: Airbag déjà déclenché après un accident (code de choc mémorisé)
+verif: Le voyant airbag reste-t-il allumé après le démarrage ?
+verif: N'intervenez pas vous-même sur les airbags : risque de déclenchement.
+conduite: Roulable, mais les airbags peuvent ne pas se déclencher en cas de choc : faites réparer rapidement.
+prix: Connecteur de siège 50 à 150 € · contacteur tournant 150 à 400 € · airbag 500 à 1 500 €

@@ -1,0 +1,136 @@
+<UserControl x:Class="CheckCar.App.Views.HistoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:CheckCar.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:HistoryViewModel}"
+             d:DesignWidth="960" d:DesignHeight="800">
+    <Grid Margin="32,24,20,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="330" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- En-tête -->
+        <StackPanel Grid.ColumnSpan="2" Margin="0,0,0,16">
+            <TextBlock Style="{StaticResource PageTitle}" Text="Historique" />
+            <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                       Text="Chaque check-up est enregistré automatiquement sur cet ordinateur. Vous pouvez le revoir et le réimprimer sans le véhicule." />
+        </StackPanel>
+
+        <!-- Liste -->
+        <DockPanel Grid.Row="1" Grid.Column="0" Margin="0,0,12,0">
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                <TextBox x:Name="SearchBox" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="Recherche par immatriculation, n° de châssis, constructeur ou remarques" />
+                <TextBlock Text="Rechercher (plaque, n° de châssis…)" IsHitTestVisible="False"
+                           Margin="12,0,0,0" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Muted}" Text="{Binding CountText}" Margin="2,0,0,8"
+                       Visibility="{Binding CountText, Converter={StaticResource NullToVisibility}}" />
+
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
+                <Button Content="Ouvrir le dossier" Command="{Binding OpenFolderCommand}" Margin="0,0,8,0"
+                        ToolTip="{Binding Folder}" />
+                <Button Content="Actualiser" Command="{Binding RefreshCommand}" />
+            </StackPanel>
+
+            <Grid>
+                <ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}"
+                         HorizontalContentAlignment="Stretch"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         Background="Transparent" BorderThickness="0">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:HistoryRow}">
+                            <Grid Margin="0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="18" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
+                                           VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,5,0,0"
+                                           Fill="{Binding Verdict, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock FontSize="12" Margin="0,1,0,0">
+                                        <Run Text="{Binding DateText, Mode=OneWay}"
+                                             Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <Run Text=" · " Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <Run Text="{Binding VerdictTitle, Mode=OneWay}" FontWeight="SemiBold"
+                                             Foreground="{Binding Verdict, Mode=OneWay, Converter={StaticResource StatusBrush}}" />
+                                    </TextBlock>
+                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding DetailText}"
+                                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <Border Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0"
+                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="Aucun check-up enregistré" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource CardDetail}"
+                                   Text="Connectez-vous à un véhicule puis lancez un check-up depuis la page « Check-up et rapport » : il apparaîtra ici." />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Style="{StaticResource CardDetail}" Margin="2,4,0,0" VerticalAlignment="Top"
+                           Text="Aucun check-up ne correspond à cette recherche."
+                           Visibility="{Binding NoMatch, Converter={StaticResource BoolToVisibility}}" />
+            </Grid>
+        </DockPanel>
+
+        <!-- Détail du check-up choisi -->
+        <Grid Grid.Row="1" Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Margin="0,0,12,0">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10"
+                            Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                    <Button Content="Exporter en PDF…" MinWidth="150" Margin="0,0,8,0"
+                            Style="{DynamicResource AccentButtonStyle}" Command="{Binding ExportPdfCommand}"
+                            ToolTip="Enregistre le rapport complet en PDF, puis l'ouvre" />
+                    <Button Content="Supprimer…" Command="{Binding DeleteCommand}"
+                            ToolTip="Place ce check-up dans la Corbeille de Windows" />
+                </StackPanel>
+                <TextBlock TextWrapping="Wrap" Text="{Binding StatusMessage}" Margin="0,0,0,10"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
+                <Border Margin="0,0,0,12" Padding="12" CornerRadius="6" BorderThickness="1"
+                        BorderBrush="{StaticResource DangerBrush}"
+                        Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                        Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVisibility}}">
+                    <TextBlock TextWrapping="Wrap" Text="{Binding ErrorMessage}" />
+                </Border>
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <ContentControl Content="{Binding Summary}" Focusable="False" />
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

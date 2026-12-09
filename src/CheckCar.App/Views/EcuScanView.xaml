@@ -1,0 +1,198 @@
+<UserControl x:Class="CheckCar.App.Views.EcuScanView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:CheckCar.App.ViewModels"
+             xmlns:views="clr-namespace:CheckCar.App.Views"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:EcuScanViewModel}"
+             d:DesignWidth="960" d:DesignHeight="800">
+    <Grid Margin="32,24,20,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- En-tête -->
+        <StackPanel Grid.Row="0" Margin="0,0,12,16">
+            <TextBlock Style="{StaticResource PageTitle}" Text="Tous les calculateurs" />
+            <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                       Text="Lit les codes défaut de tous les calculateurs qui répondent : ABS, airbags, boîtier habitacle, tableau de bord, direction… en plus du moteur." />
+            <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0"
+                       Text="{Binding VehicleText}"
+                       Visibility="{Binding VehicleText, Converter={StaticResource NullToVisibility}}" />
+        </StackPanel>
+
+        <!-- Actions -->
+        <StackPanel Grid.Row="1" Margin="0,0,12,12">
+            <!-- Véhicule ou adaptateur incompatible -->
+            <Border Margin="0,0,0,12" Padding="12" CornerRadius="6" BorderThickness="1"
+                    BorderBrush="{StaticResource WarnBrush}"
+                    Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                    Visibility="{Binding UnsupportedMessage, Converter={StaticResource NullToVisibility}}">
+                <TextBlock TextWrapping="Wrap" Text="{Binding UnsupportedMessage}" />
+            </Border>
+
+            <WrapPanel Orientation="Horizontal">
+                <Button Content="Rechercher les calculateurs" MinWidth="200" Margin="0,0,8,8"
+                        Style="{DynamicResource AccentButtonStyle}" Command="{Binding ScanCommand}" />
+                <Button Content="Annuler" MinWidth="90" Margin="0,0,8,8" Command="{Binding CancelCommand}" />
+                <Button Content="Copier le rapport" Margin="0,0,16,8" Command="{Binding CopyCommand}" />
+                <CheckBox Content="Recherche approfondie" Margin="0,0,0,8" VerticalAlignment="Center"
+                          IsChecked="{Binding DeepScan}"
+                          IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}"
+                          ToolTip="Essaie toutes les adresses possibles au lieu des adresses habituelles de la marque. Plus long (environ 1 minute), utile si un calculateur manque." />
+            </WrapPanel>
+
+            <StackPanel Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" Margin="0,4,0,0">
+                <ProgressBar Height="4" IsIndeterminate="{Binding ProgressIndeterminate}"
+                             Value="{Binding ProgressValue}" Maximum="{Binding ProgressMaximum}" />
+                <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding ProgressText}"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0"
+                           Text="Laissez le contact mis. Les autres pages sont indisponibles pendant la recherche." />
+            </StackPanel>
+
+            <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding StatusMessage}"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
+            <Border Margin="0,10,0,0" Padding="12" CornerRadius="6" BorderThickness="1"
+                    BorderBrush="{StaticResource DangerBrush}"
+                    Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                    Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVisibility}}">
+                <TextBlock TextWrapping="Wrap" Text="{Binding ErrorMessage}" />
+            </Border>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+            <StackPanel>
+                <!-- Avant la première recherche -->
+                <Border Style="{StaticResource Card}" Padding="20"
+                        Visibility="{Binding HasScanned, Converter={StaticResource InverseBoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="Comment ça marche" />
+                        <TextBlock TextWrapping="Wrap" LineHeight="20">
+                            <Run Text="1. CheckCar appelle une à une les adresses où se trouvent habituellement les calculateurs de la marque et note ceux qui répondent." />
+                            <LineBreak />
+                            <Run Text="2. Il lit ensuite les codes défaut de chacun, et quand c'est possible sa référence et sa version de logiciel." />
+                            <LineBreak />
+                            <Run Text="3. Vous pouvez effacer les codes d'un calculateur précis une fois la panne réparée." />
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,10,0,0"
+                                   Text="Fonctionne sur les véhicules en CAN (la plupart depuis 2008). La recherche ne fait que lire : rien n'est modifié dans les calculateurs." />
+                    </StackPanel>
+                </Border>
+
+                <!-- Résumé -->
+                <Border Style="{StaticResource Card}"
+                        Visibility="{Binding HasScanned, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Summary}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Style="{StaticResource CardDetail}" Text="{Binding EmptyMessage}"
+                                   Visibility="{Binding EmptyMessage, Converter={StaticResource NullToVisibility}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Calculateurs -->
+                <ItemsControl x:Name="EcuList" ItemsSource="{Binding Ecus}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:EcuCard}">
+                            <Border Style="{StaticResource Card}" Padding="0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="5" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border CornerRadius="8,0,0,8"
+                                            Background="{Binding Level, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
+
+                                    <StackPanel Grid.Column="1" Margin="16,12,16,14">
+                                        <!-- Nom et état -->
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                <TextBlock Style="{StaticResource Muted}" Text="{Binding KindText}" Margin="0,1,0,0" />
+                                                <TextBlock Style="{StaticResource Muted}" Text="{Binding IdentityText}" Margin="0,1,0,0" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding StateText}" FontWeight="SemiBold"
+                                                       Margin="12,2,0,0" VerticalAlignment="Top"
+                                                       Foreground="{Binding Level, Converter={StaticResource StatusBrush}}" />
+                                        </Grid>
+
+                                        <!-- Codes -->
+                                        <ItemsControl ItemsSource="{Binding Codes}" Margin="0,6,0,0" Grid.IsSharedSizeScope="True"
+                                                      Visibility="{Binding HasCodes, Converter={StaticResource BoolToVisibility}}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:EcuCodeRow}">
+                                                    <Border BorderThickness="0,1,0,0" Padding="0,8,0,4"
+                                                            BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" SharedSizeGroup="EcuCode" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontSize="15"
+                                                                       FontWeight="Bold" Margin="0,0,16,0" />
+                                                            <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                                                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                                                                <TextBlock Style="{StaticResource Muted}" Text="{Binding DetailText}" Margin="0,2,0,0" />
+                                                                <views:DtcHelpView DataContext="{Binding Help}" />
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="2" Text="{Binding SeverityText}" FontSize="12"
+                                                                       FontWeight="SemiBold" Margin="0,2,0,0"
+                                                                       Foreground="{Binding Severity, Converter={StaticResource StatusBrush}}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <TextBlock Style="{StaticResource CardDetail}" Text="{Binding Error}"
+                                                   Visibility="{Binding Error, Converter={StaticResource NullToVisibility}}" />
+                                        <TextBlock Style="{StaticResource Muted}" Text="{Binding ObdNote}" Margin="0,6,0,0"
+                                                   Visibility="{Binding ObdNote, Converter={StaticResource NullToVisibility}}" />
+
+                                        <!-- Résultat d'un effacement -->
+                                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                                   Visibility="{Binding Message, Converter={StaticResource NullToVisibility}}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding MessageIsError}" Value="True">
+                                                            <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+
+                                        <Button Content="Effacer les codes de ce calculateur…" HorizontalAlignment="Left"
+                                                Margin="0,10,0,0"
+                                                CommandParameter="{Binding}"
+                                                Command="{Binding DataContext.ClearCommand, ElementName=EcuList}"
+                                                Visibility="{Binding CanClear, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Légende -->
+                <TextBlock Style="{StaticResource CardDetail}" Margin="0,4,12,12"
+                           Visibility="{Binding HasScanned, Converter={StaticResource BoolToVisibility}}">
+                    <Run FontWeight="SemiBold" Text="À savoir :" />
+                    <Run Text="« présent » = le défaut est là en ce moment ; « mémorisé, plus présent » = il a eu lieu puis a disparu. Un nom « probable » est déduit de l'adresse habituelle de la marque. Les codes constructeur (B1xxx, C1xxx, U1xxx…) n'ont parfois qu'une description générique : la documentation de la marque peut être nécessaire." />
+                </TextBlock>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

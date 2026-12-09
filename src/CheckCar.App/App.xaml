@@ -1,0 +1,138 @@
+﻿<Application x:Class="CheckCar.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:CheckCar.App.Converters"
+             xmlns:controls="clr-namespace:CheckCar.App.Controls"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Thème Windows 11 (Fluent), clair ou sombre selon Windows -->
+                <ResourceDictionary Source="pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+            <conv:BoolToVisibilityConverter x:Key="InverseBoolToVisibility" Invert="True" />
+            <conv:InverseBoolConverter x:Key="InverseBool" />
+            <conv:EnumMatchConverter x:Key="EnumMatch" />
+            <conv:NullToVisibilityConverter x:Key="NullToVisibility" />
+            <conv:StatusBrushConverter x:Key="StatusBrush" />
+
+            <!-- Carte : bloc d'information arrondi -->
+            <Style x:Key="Card" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="16" />
+                <Setter Property="Margin" Value="0,0,12,12" />
+            </Style>
+
+            <Style x:Key="CardTitle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Setter Property="Margin" Value="0,0,0,6" />
+            </Style>
+
+            <Style x:Key="CardValue" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="22" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+
+            <Style x:Key="CardDetail" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Margin" Value="0,4,0,0" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Style>
+
+            <Style x:Key="PageTitle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="28" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Margin" Value="0,0,0,4" />
+            </Style>
+
+            <Style x:Key="SectionTitle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="16" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Margin" Value="0,0,0,10" />
+            </Style>
+
+            <Style x:Key="Muted" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Style>
+
+            <Style x:Key="ColumnHeader" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Style>
+
+            <Style x:Key="FieldLabel" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Margin" Value="0,10,0,4" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Style>
+
+            <!-- Élément du menu latéral -->
+            <Style x:Key="NavItem" TargetType="RadioButton">
+                <!-- La bulle d'aide n'explique que les entrées désactivées -->
+                <Setter Property="ToolTipService.IsEnabled"
+                        Value="{Binding IsEnabled, RelativeSource={RelativeSource Self}, Converter={StaticResource InverseBool}}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Margin" Value="0,2" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Grid>
+                                <Border x:Name="Bg" CornerRadius="6" Background="Transparent" Padding="12,9">
+                                    <ContentPresenter VerticalAlignment="Center" />
+                                </Border>
+                                <Border x:Name="Marker" Width="3" Height="16" CornerRadius="2"
+                                        HorizontalAlignment="Left" Visibility="Collapsed"
+                                        Background="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                    <Setter TargetName="Marker" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.45" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Graphiques : couleurs fournies par App.xaml.cs selon le thème Windows -->
+            <Style TargetType="controls:TimeSeriesChart">
+                <Setter Property="LineBrush" Value="{DynamicResource ChartSeriesBrush}" />
+                <Setter Property="AccentBrush" Value="{DynamicResource ChartSeriesBrush}" />
+                <Setter Property="GridBrush" Value="{DynamicResource ChartGridBrush}" />
+                <Setter Property="AxisBrush" Value="{DynamicResource ChartAxisBrush}" />
+                <Setter Property="TextBrush" Value="{DynamicResource ChartTextBrush}" />
+                <Setter Property="MutedTextBrush" Value="{DynamicResource ChartTextMutedBrush}" />
+                <Setter Property="TooltipBrush" Value="{DynamicResource ChartTooltipBrush}" />
+            </Style>
+
+            <SolidColorBrush x:Key="OkBrush" Color="#0F7B0F" />
+            <SolidColorBrush x:Key="WarnBrush" Color="#9D5D00" />
+            <SolidColorBrush x:Key="DangerBrush" Color="#C42B1C" />
+            <SolidColorBrush x:Key="InfoBrush" Color="#7A7A7A" />
+            <!-- Texte d'état : remplacés au démarrage par des teintes lisibles sur fond sombre -->
+            <SolidColorBrush x:Key="OkTextBrush" Color="#0F7B0F" />
+            <SolidColorBrush x:Key="WarnTextBrush" Color="#9D5D00" />
+            <SolidColorBrush x:Key="DangerTextBrush" Color="#C42B1C" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

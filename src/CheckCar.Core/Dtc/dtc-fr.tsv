@@ -1,0 +1,463 @@
+# Codes défaut génériques (SAE J2012 / ISO 15031-6), descriptions en français.
+# Format : CODE<tabulation>Description. Les lignes commençant par # sont ignorées.
+# « Rangée 1 » = côté du cylindre n°1 (moteurs en V). « Sonde 1 » = amont du catalyseur, « sonde 2 » = aval.
+# Vous pouvez compléter ce fichier : il est intégré à l'application à la compilation.
+
+# --- P00xx : calage variable, chauffage des sondes lambda, turbo, carburant
+P0001	Régulateur de volume de carburant – circuit de commande ouvert
+P0002	Régulateur de volume de carburant – plage/performance
+P0003	Régulateur de volume de carburant – circuit de commande bas
+P0004	Régulateur de volume de carburant – circuit de commande haut
+P0010	Actionneur de calage d'arbre à cames A (admission), rangée 1 – circuit
+P0011	Calage d'arbre à cames A (admission), rangée 1 – trop avancé ou performance du système
+P0012	Calage d'arbre à cames A (admission), rangée 1 – trop retardé
+P0013	Actionneur de calage d'arbre à cames B (échappement), rangée 1 – circuit
+P0014	Calage d'arbre à cames B (échappement), rangée 1 – trop avancé ou performance du système
+P0015	Calage d'arbre à cames B (échappement), rangée 1 – trop retardé
+P0016	Corrélation position vilebrequin / arbre à cames, rangée 1 capteur A (distribution à contrôler)
+P0017	Corrélation position vilebrequin / arbre à cames, rangée 1 capteur B (distribution à contrôler)
+P0018	Corrélation position vilebrequin / arbre à cames, rangée 2 capteur A
+P0019	Corrélation position vilebrequin / arbre à cames, rangée 2 capteur B
+P0020	Actionneur de calage d'arbre à cames A (admission), rangée 2 – circuit
+P0021	Calage d'arbre à cames A (admission), rangée 2 – trop avancé ou performance du système
+P0022	Calage d'arbre à cames A (admission), rangée 2 – trop retardé
+P0023	Actionneur de calage d'arbre à cames B (échappement), rangée 2 – circuit
+P0024	Calage d'arbre à cames B (échappement), rangée 2 – trop avancé ou performance du système
+P0025	Calage d'arbre à cames B (échappement), rangée 2 – trop retardé
+P0030	Chauffage de sonde lambda (rangée 1, sonde 1) – circuit de commande
+P0031	Chauffage de sonde lambda (rangée 1, sonde 1) – circuit de commande bas
+P0032	Chauffage de sonde lambda (rangée 1, sonde 1) – circuit de commande haut
+P0036	Chauffage de sonde lambda (rangée 1, sonde 2) – circuit de commande
+P0037	Chauffage de sonde lambda (rangée 1, sonde 2) – circuit de commande bas
+P0038	Chauffage de sonde lambda (rangée 1, sonde 2) – circuit de commande haut
+P0040	Signaux des sondes lambda inversés (rangée 1 sonde 1 / rangée 2 sonde 1)
+P0045	Électrovanne de régulation de pression de turbo – circuit ouvert
+P0046	Électrovanne de régulation de pression de turbo – plage/performance
+P0047	Électrovanne de régulation de pression de turbo – circuit bas
+P0048	Électrovanne de régulation de pression de turbo – circuit haut
+P0050	Chauffage de sonde lambda (rangée 2, sonde 1) – circuit de commande
+P0051	Chauffage de sonde lambda (rangée 2, sonde 1) – circuit de commande bas
+P0052	Chauffage de sonde lambda (rangée 2, sonde 1) – circuit de commande haut
+P0056	Chauffage de sonde lambda (rangée 2, sonde 2) – circuit de commande
+P0057	Chauffage de sonde lambda (rangée 2, sonde 2) – circuit de commande bas
+P0058	Chauffage de sonde lambda (rangée 2, sonde 2) – circuit de commande haut
+P0068	Incohérence entre pression collecteur / débit d'air et position du papillon (prise d'air possible)
+P0069	Incohérence entre pression collecteur et pression atmosphérique
+P0070	Capteur de température d'air extérieur – circuit
+P0071	Capteur de température d'air extérieur – plage/performance
+P0072	Capteur de température d'air extérieur – signal bas
+P0073	Capteur de température d'air extérieur – signal haut
+P0087	Pression de rampe / circuit de carburant trop basse
+P0088	Pression de rampe / circuit de carburant trop haute
+P0089	Régulateur de pression de carburant 1 – performance
+P0090	Régulateur de pression de carburant 1 – circuit de commande
+P0091	Régulateur de pression de carburant 1 – circuit de commande bas
+P0092	Régulateur de pression de carburant 1 – circuit de commande haut
+P0093	Fuite importante détectée dans le circuit de carburant
+P0095	Capteur de température d'air d'admission 2 – circuit
+P0096	Capteur de température d'air d'admission 2 – plage/performance
+P0097	Capteur de température d'air d'admission 2 – signal bas
+P0098	Capteur de température d'air d'admission 2 – signal haut
+
+# --- P01xx : mesure d'air et de carburant
+P0100	Débitmètre d'air (MAF) – circuit
+P0101	Débitmètre d'air (MAF) – plage/performance (valeur incohérente, prise d'air ou débitmètre encrassé)
+P0102	Débitmètre d'air (MAF) – signal bas
+P0103	Débitmètre d'air (MAF) – signal haut
+P0104	Débitmètre d'air (MAF) – signal intermittent
+P0105	Capteur de pression collecteur (MAP) / pression atmosphérique – circuit
+P0106	Capteur de pression collecteur (MAP) – plage/performance
+P0107	Capteur de pression collecteur (MAP) – signal bas
+P0108	Capteur de pression collecteur (MAP) – signal haut
+P0109	Capteur de pression collecteur (MAP) – signal intermittent
+P0110	Capteur de température d'air d'admission – circuit
+P0111	Capteur de température d'air d'admission – plage/performance
+P0112	Capteur de température d'air d'admission – signal bas
+P0113	Capteur de température d'air d'admission – signal haut
+P0114	Capteur de température d'air d'admission – signal intermittent
+P0115	Capteur de température de liquide de refroidissement – circuit
+P0116	Capteur de température de liquide de refroidissement – plage/performance
+P0117	Capteur de température de liquide de refroidissement – signal bas
+P0118	Capteur de température de liquide de refroidissement – signal haut
+P0119	Capteur de température de liquide de refroidissement – signal intermittent
+P0120	Capteur de position papillon / pédale A – circuit
+P0121	Capteur de position papillon / pédale A – plage/performance
+P0122	Capteur de position papillon / pédale A – signal bas
+P0123	Capteur de position papillon / pédale A – signal haut
+P0124	Capteur de position papillon / pédale A – signal intermittent
+P0125	Température de liquide de refroidissement insuffisante pour la régulation de richesse
+P0128	Température de liquide de refroidissement sous la température du thermostat (thermostat bloqué ouvert ?)
+P0130	Sonde lambda (rangée 1, sonde 1) – circuit
+P0131	Sonde lambda (rangée 1, sonde 1) – tension basse
+P0132	Sonde lambda (rangée 1, sonde 1) – tension haute
+P0133	Sonde lambda (rangée 1, sonde 1) – réponse lente (sonde usée)
+P0134	Sonde lambda (rangée 1, sonde 1) – aucune activité détectée
+P0135	Sonde lambda (rangée 1, sonde 1) – circuit de chauffage
+P0136	Sonde lambda (rangée 1, sonde 2) – circuit
+P0137	Sonde lambda (rangée 1, sonde 2) – tension basse
+P0138	Sonde lambda (rangée 1, sonde 2) – tension haute
+P0139	Sonde lambda (rangée 1, sonde 2) – réponse lente
+P0140	Sonde lambda (rangée 1, sonde 2) – aucune activité détectée
+P0141	Sonde lambda (rangée 1, sonde 2) – circuit de chauffage
+P0150	Sonde lambda (rangée 2, sonde 1) – circuit
+P0151	Sonde lambda (rangée 2, sonde 1) – tension basse
+P0152	Sonde lambda (rangée 2, sonde 1) – tension haute
+P0153	Sonde lambda (rangée 2, sonde 1) – réponse lente
+P0154	Sonde lambda (rangée 2, sonde 1) – aucune activité détectée
+P0155	Sonde lambda (rangée 2, sonde 1) – circuit de chauffage
+P0156	Sonde lambda (rangée 2, sonde 2) – circuit
+P0157	Sonde lambda (rangée 2, sonde 2) – tension basse
+P0158	Sonde lambda (rangée 2, sonde 2) – tension haute
+P0159	Sonde lambda (rangée 2, sonde 2) – réponse lente
+P0160	Sonde lambda (rangée 2, sonde 2) – aucune activité détectée
+P0161	Sonde lambda (rangée 2, sonde 2) – circuit de chauffage
+P0170	Correction de richesse (rangée 1) – dysfonctionnement
+P0171	Mélange trop pauvre (rangée 1) : prise d'air, débitmètre, injecteurs ou pression d'essence
+P0172	Mélange trop riche (rangée 1) : injecteur qui fuit, débitmètre, pression d'essence trop haute
+P0173	Correction de richesse (rangée 2) – dysfonctionnement
+P0174	Mélange trop pauvre (rangée 2)
+P0175	Mélange trop riche (rangée 2)
+P0180	Capteur de température de carburant A – circuit
+P0181	Capteur de température de carburant A – plage/performance
+P0182	Capteur de température de carburant A – signal bas
+P0183	Capteur de température de carburant A – signal haut
+P0190	Capteur de pression de rampe d'injection – circuit
+P0191	Capteur de pression de rampe d'injection – plage/performance
+P0192	Capteur de pression de rampe d'injection – signal bas
+P0193	Capteur de pression de rampe d'injection – signal haut
+P0194	Capteur de pression de rampe d'injection – signal intermittent
+
+# --- P02xx : injecteurs, surchauffe, turbo
+P0200	Injecteurs – circuit
+P0201	Injecteur cylindre 1 – circuit
+P0202	Injecteur cylindre 2 – circuit
+P0203	Injecteur cylindre 3 – circuit
+P0204	Injecteur cylindre 4 – circuit
+P0205	Injecteur cylindre 5 – circuit
+P0206	Injecteur cylindre 6 – circuit
+P0207	Injecteur cylindre 7 – circuit
+P0208	Injecteur cylindre 8 – circuit
+P0209	Injecteur cylindre 9 – circuit
+P0210	Injecteur cylindre 10 – circuit
+P0211	Injecteur cylindre 11 – circuit
+P0212	Injecteur cylindre 12 – circuit
+P0217	Surchauffe moteur (température de liquide de refroidissement excessive)
+P0218	Surchauffe de l'huile de boîte de vitesses
+P0219	Surrégime moteur
+P0220	Capteur de position papillon / pédale B – circuit
+P0221	Capteur de position papillon / pédale B – plage/performance
+P0222	Capteur de position papillon / pédale B – signal bas
+P0223	Capteur de position papillon / pédale B – signal haut
+P0230	Pompe à carburant – circuit primaire
+P0231	Pompe à carburant – circuit secondaire bas
+P0232	Pompe à carburant – circuit secondaire haut
+P0234	Suralimentation excessive (turbo)
+P0235	Capteur de pression de suralimentation A – circuit
+P0236	Capteur de pression de suralimentation A – plage/performance
+P0237	Capteur de pression de suralimentation A – signal bas
+P0238	Capteur de pression de suralimentation A – signal haut
+P0243	Électrovanne de régulation de turbo (wastegate) A – circuit
+P0245	Électrovanne de régulation de turbo (wastegate) A – circuit bas
+P0246	Électrovanne de régulation de turbo (wastegate) A – circuit haut
+P0251	Pompe d'injection – dosage de carburant A, dysfonctionnement
+P0261	Injecteur cylindre 1 – circuit bas
+P0262	Injecteur cylindre 1 – circuit haut
+P0263	Cylindre 1 – contribution / équilibrage anormal
+P0264	Injecteur cylindre 2 – circuit bas
+P0265	Injecteur cylindre 2 – circuit haut
+P0266	Cylindre 2 – contribution / équilibrage anormal
+P0267	Injecteur cylindre 3 – circuit bas
+P0268	Injecteur cylindre 3 – circuit haut
+P0269	Cylindre 3 – contribution / équilibrage anormal
+P0270	Injecteur cylindre 4 – circuit bas
+P0271	Injecteur cylindre 4 – circuit haut
+P0272	Cylindre 4 – contribution / équilibrage anormal
+P0299	Suralimentation insuffisante (turbo) : fuite de durite, turbo ou commande de turbo
+
+# --- P03xx : allumage, ratés, capteurs vilebrequin / arbre à cames, préchauffage
+P0300	Ratés d'allumage aléatoires ou sur plusieurs cylindres
+P0301	Ratés d'allumage détectés – cylindre 1
+P0302	Ratés d'allumage détectés – cylindre 2
+P0303	Ratés d'allumage détectés – cylindre 3
+P0304	Ratés d'allumage détectés – cylindre 4
+P0305	Ratés d'allumage détectés – cylindre 5
+P0306	Ratés d'allumage détectés – cylindre 6
+P0307	Ratés d'allumage détectés – cylindre 7
+P0308	Ratés d'allumage détectés – cylindre 8
+P0309	Ratés d'allumage détectés – cylindre 9
+P0310	Ratés d'allumage détectés – cylindre 10
+P0311	Ratés d'allumage détectés – cylindre 11
+P0312	Ratés d'allumage détectés – cylindre 12
+P0313	Ratés d'allumage détectés avec un niveau de carburant bas
+P0314	Ratés d'allumage sur un cylindre (non identifié)
+P0315	Variation de la cible vilebrequin non apprise
+P0325	Capteur de cliquetis 1 (rangée 1) – circuit
+P0326	Capteur de cliquetis 1 (rangée 1) – plage/performance
+P0327	Capteur de cliquetis 1 (rangée 1) – signal bas
+P0328	Capteur de cliquetis 1 (rangée 1) – signal haut
+P0330	Capteur de cliquetis 2 (rangée 2) – circuit
+P0332	Capteur de cliquetis 2 (rangée 2) – signal bas
+P0333	Capteur de cliquetis 2 (rangée 2) – signal haut
+P0335	Capteur de position vilebrequin A – circuit
+P0336	Capteur de position vilebrequin A – plage/performance
+P0337	Capteur de position vilebrequin A – signal bas
+P0338	Capteur de position vilebrequin A – signal haut
+P0339	Capteur de position vilebrequin A – signal intermittent
+P0340	Capteur de position d'arbre à cames A (rangée 1) – circuit
+P0341	Capteur de position d'arbre à cames A (rangée 1) – plage/performance
+P0342	Capteur de position d'arbre à cames A (rangée 1) – signal bas
+P0343	Capteur de position d'arbre à cames A (rangée 1) – signal haut
+P0344	Capteur de position d'arbre à cames A (rangée 1) – signal intermittent
+P0345	Capteur de position d'arbre à cames A (rangée 2) – circuit
+P0350	Bobines d'allumage – circuit primaire/secondaire
+P0351	Bobine d'allumage A (cylindre 1) – circuit
+P0352	Bobine d'allumage B (cylindre 2) – circuit
+P0353	Bobine d'allumage C (cylindre 3) – circuit
+P0354	Bobine d'allumage D (cylindre 4) – circuit
+P0355	Bobine d'allumage E (cylindre 5) – circuit
+P0356	Bobine d'allumage F (cylindre 6) – circuit
+P0357	Bobine d'allumage G (cylindre 7) – circuit
+P0358	Bobine d'allumage H (cylindre 8) – circuit
+P0359	Bobine d'allumage I (cylindre 9) – circuit
+P0360	Bobine d'allumage J (cylindre 10) – circuit
+P0361	Bobine d'allumage K (cylindre 11) – circuit
+P0362	Bobine d'allumage L (cylindre 12) – circuit
+P0365	Capteur de position d'arbre à cames B (rangée 1) – circuit
+P0366	Capteur de position d'arbre à cames B (rangée 1) – plage/performance
+P0380	Bougies de préchauffage, circuit A – dysfonctionnement
+P0381	Témoin de préchauffage – circuit
+P0382	Bougies de préchauffage, circuit B – dysfonctionnement
+P0383	Boîtier de préchauffage – circuit de commande bas
+P0384	Boîtier de préchauffage – circuit de commande haut
+P0390	Capteur de position d'arbre à cames B (rangée 2) – circuit
+
+# --- P04xx : EGR, air secondaire, catalyseur, vapeurs d'essence (EVAP)
+P0400	Recirculation des gaz d'échappement (EGR) – débit incorrect
+P0401	Recirculation des gaz d'échappement (EGR) – débit insuffisant (vanne ou conduits encrassés)
+P0402	Recirculation des gaz d'échappement (EGR) – débit excessif (vanne bloquée ouverte ?)
+P0403	Vanne EGR – circuit de commande
+P0404	Vanne EGR – plage/performance
+P0405	Capteur de position de vanne EGR A – signal bas
+P0406	Capteur de position de vanne EGR A – signal haut
+P0409	Capteur EGR A – circuit
+P0410	Injection d'air secondaire – dysfonctionnement
+P0411	Injection d'air secondaire – débit incorrect
+P0412	Électrovanne d'air secondaire A – circuit
+P0418	Relais de pompe d'air secondaire A – circuit
+P0420	Efficacité du catalyseur sous le seuil (rangée 1)
+P0421	Efficacité du catalyseur de démarrage sous le seuil (rangée 1)
+P0430	Efficacité du catalyseur sous le seuil (rangée 2)
+P0431	Efficacité du catalyseur de démarrage sous le seuil (rangée 2)
+P0440	Recyclage des vapeurs d'essence (EVAP) – dysfonctionnement
+P0441	Recyclage des vapeurs d'essence (EVAP) – débit de purge incorrect
+P0442	Recyclage des vapeurs d'essence (EVAP) – petite fuite détectée
+P0443	Électrovanne de purge du canister – circuit
+P0446	Mise à l'air du canister – circuit de commande
+P0449	Électrovanne de mise à l'air du canister – circuit
+P0450	Capteur de pression EVAP – circuit
+P0451	Capteur de pression EVAP – plage/performance
+P0452	Capteur de pression EVAP – signal bas
+P0453	Capteur de pression EVAP – signal haut
+P0455	Recyclage des vapeurs d'essence (EVAP) – fuite importante (bouchon de réservoir ?)
+P0456	Recyclage des vapeurs d'essence (EVAP) – très petite fuite détectée
+P0457	Recyclage des vapeurs d'essence (EVAP) – fuite : bouchon de réservoir desserré ou absent
+P0460	Capteur de niveau de carburant – circuit
+P0461	Capteur de niveau de carburant – plage/performance
+P0462	Capteur de niveau de carburant – signal bas
+P0463	Capteur de niveau de carburant – signal haut
+P0464	Capteur de niveau de carburant – signal intermittent
+P0470	Capteur de pression d'échappement – circuit
+P0471	Capteur de pression d'échappement – plage/performance
+P0472	Capteur de pression d'échappement – signal bas
+P0473	Capteur de pression d'échappement – signal haut
+P0480	Ventilateur de refroidissement 1 – circuit de commande
+P0481	Ventilateur de refroidissement 2 – circuit de commande
+P0482	Ventilateur de refroidissement 3 – circuit de commande
+P0489	Vanne EGR – circuit de commande bas
+P0490	Vanne EGR – circuit de commande haut
+P0491	Injection d'air secondaire (rangée 1) – débit insuffisant
+P0492	Injection d'air secondaire (rangée 2) – débit insuffisant
+
+# --- P05xx : vitesse, ralenti, pression d'huile, tension
+P0500	Capteur de vitesse du véhicule A – dysfonctionnement
+P0501	Capteur de vitesse du véhicule A – plage/performance
+P0502	Capteur de vitesse du véhicule A – signal bas
+P0503	Capteur de vitesse du véhicule A – signal intermittent ou erratique
+P0504	Contacteur de frein A / B – incohérence
+P0505	Régulation du ralenti – dysfonctionnement
+P0506	Régime de ralenti plus bas que prévu
+P0507	Régime de ralenti plus haut que prévu (prise d'air possible)
+P0513	Clé d'antidémarrage non reconnue
+P0520	Capteur / manocontact de pression d'huile moteur – circuit
+P0521	Capteur / manocontact de pression d'huile moteur – plage/performance
+P0522	Capteur / manocontact de pression d'huile moteur – signal bas
+P0523	Capteur / manocontact de pression d'huile moteur – signal haut
+P0524	Pression d'huile moteur trop basse
+P0530	Capteur de pression de fluide frigorigène (climatisation) – circuit
+P0532	Capteur de pression de fluide frigorigène (climatisation) – signal bas
+P0533	Capteur de pression de fluide frigorigène (climatisation) – signal haut
+P0560	Tension du réseau de bord – dysfonctionnement
+P0561	Tension du réseau de bord – instable
+P0562	Tension du réseau de bord – trop basse (batterie ou alternateur)
+P0563	Tension du réseau de bord – trop haute (régulateur d'alternateur)
+P0571	Contacteur de frein A – circuit
+P0575	Régulateur de vitesse – circuit d'entrée
+
+# --- P06xx : calculateur et sorties
+P0600	Liaison de communication série – dysfonctionnement
+P0601	Calculateur moteur – erreur de mémoire (somme de contrôle)
+P0602	Calculateur moteur – erreur de programmation
+P0603	Calculateur moteur – erreur de mémoire permanente (KAM)
+P0604	Calculateur moteur – erreur de mémoire vive (RAM)
+P0605	Calculateur moteur – erreur de mémoire morte (ROM)
+P0606	Calculateur moteur – défaut du processeur
+P0607	Calculateur moteur – performance
+P0615	Relais de démarreur – circuit
+P0620	Alternateur – circuit de commande
+P0622	Alternateur – circuit d'excitation (borne F)
+P0627	Pompe à carburant A – circuit de commande
+P0630	VIN non programmé ou incohérent – calculateur moteur
+P0641	Tension de référence capteurs A – circuit
+P0645	Relais d'embrayage du compresseur de climatisation – circuit
+P0650	Voyant moteur (MIL) – circuit de commande
+P0651	Tension de référence capteurs B – circuit
+P0670	Boîtier de préchauffage – circuit
+P0671	Bougie de préchauffage cylindre 1 – circuit
+P0672	Bougie de préchauffage cylindre 2 – circuit
+P0673	Bougie de préchauffage cylindre 3 – circuit
+P0674	Bougie de préchauffage cylindre 4 – circuit
+P0675	Bougie de préchauffage cylindre 5 – circuit
+P0676	Bougie de préchauffage cylindre 6 – circuit
+P0677	Bougie de préchauffage cylindre 7 – circuit
+P0678	Bougie de préchauffage cylindre 8 – circuit
+P0683	Boîtier de préchauffage – communication avec le calculateur moteur
+P0685	Relais d'alimentation du calculateur moteur – circuit de commande
+P0697	Tension de référence capteurs C – circuit
+
+# --- P07xx / P08xx : boîte de vitesses
+P0700	Boîte de vitesses – défaut signalé par le calculateur de boîte (lire ses codes)
+P0705	Capteur de position du levier de vitesses – circuit
+P0710	Capteur de température d'huile de boîte – circuit
+P0711	Capteur de température d'huile de boîte – plage/performance
+P0712	Capteur de température d'huile de boîte – signal bas
+P0713	Capteur de température d'huile de boîte – signal haut
+P0715	Capteur de vitesse d'entrée / turbine de boîte – circuit
+P0716	Capteur de vitesse d'entrée / turbine de boîte – plage/performance
+P0717	Capteur de vitesse d'entrée / turbine de boîte – aucun signal
+P0720	Capteur de vitesse de sortie de boîte – circuit
+P0721	Capteur de vitesse de sortie de boîte – plage/performance
+P0722	Capteur de vitesse de sortie de boîte – aucun signal
+P0725	Signal de régime moteur (entrée boîte) – circuit
+P0730	Rapport de démultiplication incorrect
+P0731	Rapport de 1re incorrect (patinage)
+P0732	Rapport de 2e incorrect (patinage)
+P0733	Rapport de 3e incorrect (patinage)
+P0734	Rapport de 4e incorrect (patinage)
+P0735	Rapport de 5e incorrect (patinage)
+P0736	Rapport de marche arrière incorrect
+P0740	Embrayage de convertisseur de couple – circuit
+P0741	Embrayage de convertisseur de couple – performance ou bloqué désengagé
+P0750	Électrovanne de passage A – dysfonctionnement
+P0755	Électrovanne de passage B – dysfonctionnement
+P0760	Électrovanne de passage C – dysfonctionnement
+P0765	Électrovanne de passage D – dysfonctionnement
+P0770	Électrovanne de passage E – dysfonctionnement
+P0780	Passage des rapports – dysfonctionnement
+P0810	Commande de position d'embrayage – erreur
+P0850	Contacteur de position parking / point mort – circuit
+P0868	Pression hydraulique de boîte trop basse
+
+# --- P2xxx : codes génériques complémentaires (diesel, papillon motorisé, sondes)
+P2002	Efficacité du filtre à particules (FAP) sous le seuil (rangée 1)
+P2004	Volets d'admission (rangée 1) – bloqués ouverts
+P2006	Volets d'admission (rangée 1) – bloqués fermés
+P2008	Volets d'admission (rangée 1) – circuit de commande
+P2015	Capteur de position des volets d'admission (rangée 1) – plage/performance
+P2096	Correction de richesse en aval du catalyseur trop pauvre (rangée 1)
+P2097	Correction de richesse en aval du catalyseur trop riche (rangée 1)
+P2100	Moteur du papillon motorisé – circuit
+P2101	Moteur du papillon motorisé – plage/performance
+P2106	Papillon motorisé – mode dégradé forcé (puissance limitée)
+P2110	Papillon motorisé – limitation de régime forcée
+P2119	Corps de papillon motorisé – plage/performance
+P2122	Capteur de position de pédale D – signal bas
+P2123	Capteur de position de pédale D – signal haut
+P2127	Capteur de position de pédale E – signal bas
+P2128	Capteur de position de pédale E – signal haut
+P2135	Capteurs de position papillon A / B – incohérence
+P2138	Capteurs de position de pédale D / E – incohérence
+P2146	Alimentation des injecteurs, groupe A – circuit
+P2149	Alimentation des injecteurs, groupe B – circuit
+P2177	Mélange trop pauvre hors ralenti (rangée 1)
+P2178	Mélange trop riche hors ralenti (rangée 1)
+P2187	Mélange trop pauvre au ralenti (rangée 1)
+P2188	Mélange trop riche au ralenti (rangée 1)
+P2195	Sonde lambda (rangée 1, sonde 1) – signal bloqué pauvre
+P2196	Sonde lambda (rangée 1, sonde 1) – signal bloqué riche
+P2200	Capteur de NOx (rangée 1) – circuit
+P2201	Capteur de NOx (rangée 1) – plage/performance
+P2227	Capteur de pression atmosphérique – plage/performance
+P2228	Capteur de pression atmosphérique – signal bas
+P2229	Capteur de pression atmosphérique – signal haut
+P2237	Sonde lambda proportionnelle (rangée 1, sonde 1) – circuit de courant de pompage
+P2243	Sonde lambda (rangée 1, sonde 1) – circuit de tension de référence
+P2263	Système de suralimentation (turbo) – performance
+P2270	Sonde lambda (rangée 1, sonde 2) – signal bloqué pauvre
+P2271	Sonde lambda (rangée 1, sonde 2) – signal bloqué riche
+P2279	Fuite d'air dans le circuit d'admission
+P2293	Régulateur de pression de carburant 2 – performance
+P2413	Recirculation des gaz d'échappement (EGR) – performance du système
+P242F	Filtre à particules (rangée 1) – colmaté par les cendres
+P2452	Capteur de pression différentielle du FAP – circuit
+P2453	Capteur de pression différentielle du FAP – plage/performance
+P2454	Capteur de pression différentielle du FAP – signal bas
+P2455	Capteur de pression différentielle du FAP – signal haut
+P2458	Filtre à particules – durée de régénération anormale
+P2459	Filtre à particules – régénérations trop fréquentes
+P2463	Filtre à particules – accumulation de suies excessive (régénération nécessaire)
+P203F	Niveau d'AdBlue (agent réducteur) trop bas
+P20EE	Efficacité du catalyseur de réduction des NOx (SCR) sous le seuil (rangée 1)
+P2A00	Sonde lambda (rangée 1, sonde 1) – plage/performance
+P2610	Calculateur moteur – minuterie interne moteur arrêté, performance
+
+# --- Uxxxx : réseau de communication
+U0001	Bus CAN haute vitesse – défaut de communication
+U0073	Bus de communication des calculateurs A hors service
+U0100	Perte de communication avec le calculateur moteur (ECM)
+U0101	Perte de communication avec le calculateur de boîte (TCM)
+U0121	Perte de communication avec le calculateur ABS
+U0140	Perte de communication avec le boîtier de servitude (BCM / BSI)
+U0151	Perte de communication avec le calculateur d'airbag
+U0155	Perte de communication avec le combiné d'instruments
+U0164	Perte de communication avec le calculateur de climatisation
+U0401	Données invalides reçues du calculateur moteur
+U0402	Données invalides reçues du calculateur de boîte
+U0415	Données invalides reçues du calculateur ABS
+U0002	Bus CAN haute vitesse – performance
+U0010	Bus CAN moyenne vitesse – défaut de communication
+U0074	Bus de communication des calculateurs B hors service
+U0102	Perte de communication avec le calculateur de boîte de transfert
+U0103	Perte de communication avec le module de commande du levier de vitesses
+U0104	Perte de communication avec le régulateur de vitesse
+U0107	Perte de communication avec le boîtier papillon motorisé
+U0122	Perte de communication avec le calculateur de stabilité (ESP)
+U0126	Perte de communication avec le capteur d'angle volant
+U0131	Perte de communication avec la direction assistée
+U0156	Perte de communication avec l'écran d'information
+U0184	Perte de communication avec l'autoradio
+U0199	Perte de communication avec le module de porte A
+U0416	Données invalides reçues du calculateur de stabilité (ESP)
+U0422	Données invalides reçues du boîtier de servitude (BCM / BSI)
+U0428	Données invalides reçues du capteur d'angle volant
+# Châssis (freinage ABS)
+C0035	Capteur de vitesse de roue avant gauche – circuit
+C0040	Capteur de vitesse de roue avant droite – circuit
+C0045	Capteur de vitesse de roue arrière gauche – circuit
+C0050	Capteur de vitesse de roue arrière droite – circuit
+C0110	Moteur de pompe ABS – circuit
+C0121	Relais des électrovannes ABS – circuit
+# Carrosserie (airbags)
+B0001	Airbag conducteur, étage 1 – commande de déclenchement
+B0002	Airbag conducteur, étage 2 – commande de déclenchement
+B0010	Airbag passager, étage 1 – commande de déclenchement
+B0011	Airbag passager, étage 2 – commande de déclenchement

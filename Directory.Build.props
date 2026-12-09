@@ -1,0 +1,17 @@
+﻿<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Company>CheckCar</Company>
+    <Product>CheckCar</Product>
+    <Version>0.8.0</Version>
+    <!-- Adresse où sont publiées les nouvelles versions (mises à jour automatiques), à choisir et créer vous-même :
+         dépôt GitHub (https://github.com/compte/depot), site web ou dossier partagé. Vide = pas de mise à jour.
+         Elle peut aussi être réglée dans l'appli (menu « Mises à jour… »). -->
+    <CheckCarUpdateSource></CheckCarUpdateSource>
+    <!-- Interface en français : inutile d'embarquer les messages .NET des autres langues -->
+    <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

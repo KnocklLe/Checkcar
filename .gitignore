@@ -1,0 +1,15 @@
+# Compilation
+bin/
+obj/
+publish/
+TestResults/
+
+# Installateurs fabriqués par installer\build-installer.ps1 (trop gros pour Git : à publier en « Release » GitHub)
+artifacts/
+
+# Fichiers propres à chaque poste
+.vs/
+.vscode/
+*.user
+*.suo
+.claude/settings.local.json

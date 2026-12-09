@@ -1,0 +1,198 @@
+<UserControl x:Class="CheckCar.App.Views.TripsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:CheckCar.App.ViewModels"
+             xmlns:controls="clr-namespace:CheckCar.App.Controls"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:TripsViewModel}"
+             d:DesignWidth="1000" d:DesignHeight="800">
+    <Grid Margin="32,24,20,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- En-tête -->
+        <StackPanel Grid.ColumnSpan="2" Margin="0,0,0,16">
+            <TextBlock Style="{StaticResource PageTitle}" Text="Trajets" />
+            <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                       Text="Trajets enregistrés depuis la page « Données en direct » (bouton « Enregistrer un trajet »). Revoyez les mesures sans le véhicule." />
+        </StackPanel>
+
+        <!-- Liste -->
+        <DockPanel Grid.Row="1" Grid.Column="0" Margin="0,0,12,0">
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
+                <Button Content="Ouvrir le dossier" Command="{Binding OpenFolderCommand}" Margin="0,0,8,0"
+                        ToolTip="{Binding Folder}" />
+            </StackPanel>
+
+            <Grid>
+                <ListBox ItemsSource="{Binding Trips}" SelectedItem="{Binding Selected}"
+                         HorizontalContentAlignment="Stretch"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:TripRow}">
+                            <StackPanel Margin="0,4">
+                                <TextBlock Text="{Binding DateText}" FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource Muted}" Text="{Binding Title}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                <TextBlock Style="{StaticResource Muted}" Text="{Binding SummaryText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <Border Style="{StaticResource Card}" VerticalAlignment="Top" Margin="0"
+                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="Aucun trajet enregistré" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource CardDetail}"
+                                   Text="Connectez-vous, ouvrez « Données en direct », cochez les mesures voulues puis cliquez sur « Enregistrer un trajet ». Arrêtez l'enregistrement à l'arrivée : il apparaîtra ici." />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </DockPanel>
+
+        <!-- Détail du trajet -->
+        <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0"
+                      Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+                <!-- Résumé -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Exporter en CSV…" Command="{Binding ExportCsvCommand}" Margin="0,0,8,0" />
+                                <Button Content="Supprimer" Command="{Binding DeleteCommand}" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="Résumé du trajet" Margin="0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding Facts}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:LabeledValue}">
+                                    <StackPanel Width="150" Margin="0,4,12,4">
+                                        <TextBlock Style="{StaticResource Muted}" Text="{Binding Label}" />
+                                        <TextBlock Text="{Binding Value}" FontSize="18" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding Alerts}" Margin="0,6,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding StringFormat='⚠ {0}'}" TextWrapping="Wrap" Margin="0,2"
+                                               Foreground="{StaticResource WarnBrush}" FontWeight="SemiBold" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Text="Distance calculée à partir de la vitesse lue : elle peut différer un peu du compteur." />
+                        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding Message}"
+                                   Visibility="{Binding Message, Converter={StaticResource NullToVisibility}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Relecture -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="Relecture" />
+                        <DockPanel Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Left" Content="{Binding PlayLabel}" MinWidth="110" Margin="0,0,8,0"
+                                    Style="{DynamicResource AccentButtonStyle}" Command="{Binding PlayPauseCommand}" />
+                            <Button DockPanel.Dock="Left" Content="Début" Margin="0,0,12,0" Command="{Binding RewindCommand}"
+                                    ToolTip="Revenir au début du trajet" />
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                                <TextBlock Text="Vitesse" VerticalAlignment="Center" Margin="0,0,6,0"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <ComboBox Width="80" ItemsSource="{Binding Speeds}" SelectedItem="{Binding Speed}"
+                                          ItemStringFormat="×{0}" Margin="0,0,12,0" />
+                                <TextBlock Text="Fenêtre" VerticalAlignment="Center" Margin="0,0,6,0"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <ComboBox Width="90" ItemsSource="{Binding WindowOptions}" SelectedItem="{Binding WindowSeconds}"
+                                          ItemStringFormat="{}{0} s" />
+                            </StackPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding PositionText}" VerticalAlignment="Center"
+                                       Typography.NumeralAlignment="Tabular" Margin="12,0,0,0" />
+                            <Slider Minimum="0" Maximum="{Binding Duration}" Value="{Binding Position}"
+                                    VerticalAlignment="Center" IsMoveToPointEnabled="True" />
+                        </DockPanel>
+
+                        <TextBlock Text="{Binding Focused.Name}" FontSize="15" FontWeight="SemiBold" Margin="0,6,0,6"
+                                   TextWrapping="Wrap" />
+                        <controls:TimeSeriesChart Height="240"
+                                                  Series="{Binding ReplaySeries}"
+                                                  Revision="{Binding Revision}"
+                                                  Unit="{Binding Focused.Unit}"
+                                                  Decimals="{Binding Focused.Channel.Decimals}"
+                                                  MinSpan="{Binding Focused.MinSpan}"
+                                                  WindowSeconds="{Binding WindowSeconds}"
+                                                  ElapsedTime="True"
+                                                  SurfaceBrush="{DynamicResource ChartSurfaceBrush}" />
+                        <TextBlock Style="{StaticResource Muted}" Text="Tout le trajet (le trait marque la position de relecture)" Margin="0,10,0,4" />
+                        <controls:TimeSeriesChart Height="110"
+                                                  Series="{Binding OverviewSeries}"
+                                                  Revision="{Binding Revision}"
+                                                  Unit="{Binding Focused.Unit}"
+                                                  Decimals="{Binding Focused.Channel.Decimals}"
+                                                  MinSpan="{Binding Focused.MinSpan}"
+                                                  WindowSeconds="{Binding Duration}"
+                                                  ElapsedTime="True"
+                                                  CursorSeconds="{Binding Position}"
+                                                  SurfaceBrush="{DynamicResource ChartSurfaceBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Valeurs à l'instant choisi -->
+                <ItemsControl ItemsSource="{Binding Tiles}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:TripChannelTile}">
+                            <Border Width="214" Cursor="Hand" Padding="14,12" ToolTip="Afficher cette mesure dans le graphique">
+                                <Border.Style>
+                                    <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource ChartSeriesBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Border.InputBindings>
+                                    <MouseBinding Gesture="LeftClick"
+                                                  Command="{Binding DataContext.FocusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                  CommandParameter="{Binding}" />
+                                </Border.InputBindings>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontSize="12" TextWrapping="Wrap" Height="32"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Margin="0,2,0,0">
+                                        <Run Text="{Binding ValueText, Mode=OneWay}" FontSize="26" FontWeight="SemiBold" />
+                                        <Run Text="{Binding Unit, Mode=OneWay}" FontSize="13"
+                                             Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding StatsText}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

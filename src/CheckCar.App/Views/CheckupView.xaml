@@ -1,0 +1,211 @@
+<UserControl x:Class="CheckCar.App.Views.CheckupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:CheckCar.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:CheckupViewModel}"
+             d:DesignWidth="960" d:DesignHeight="800">
+    <Grid Margin="32,24,20,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="310" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- En-tête -->
+        <StackPanel Grid.ColumnSpan="2" Margin="0,0,0,16">
+            <TextBlock Style="{StaticResource PageTitle}" Text="Check-up et rapport" />
+            <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                       Text="{Binding VehicleText, TargetNullValue='Bilan complet du véhicule en un clic, enregistré dans l''historique et exportable en PDF.'}" />
+        </StackPanel>
+
+        <!-- Colonne de gauche : saisie et avancement -->
+        <ScrollViewer Grid.Row="1" Grid.Column="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="Type de contrôle" Margin="0,0,0,4" />
+                        <RadioButton Content="Check-up complet" GroupName="Mode"
+                                     IsChecked="{Binding PurchaseMode, Converter={StaticResource InverseBool}}"
+                                     IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+                        <RadioButton GroupName="Mode" Margin="0,2,0,0"
+                                     IsChecked="{Binding PurchaseMode}"
+                                     IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}"
+                                     ToolTip="Cherche les signes de triche : kilométrage incohérent, calculateurs venant d'une autre voiture, codes effacés juste avant la vente">
+                            <TextBlock Text="Contrôle avant achat d'occasion" TextWrapping="Wrap" />
+                        </RadioButton>
+
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="Informations" Margin="0,16,0,2" />
+                        <TextBlock Style="{StaticResource Muted}"
+                                   Text="Facultatives : elles apparaissent sur le rapport et aident à retrouver le véhicule dans l'historique." />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Immatriculation" />
+                        <TextBox Text="{Binding Plate, UpdateSourceTrigger=PropertyChanged}" CharacterCasing="Upper"
+                                 MaxLength="20" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding OdometerLabel}" TextWrapping="Wrap" />
+                        <TextBox Text="{Binding OdometerText, UpdateSourceTrigger=PropertyChanged}" MaxLength="10"
+                                 IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+                        <TextBlock Text="{Binding OdometerError}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
+                                   Foreground="{StaticResource DangerTextBrush}"
+                                   Visibility="{Binding OdometerError, Converter={StaticResource NullToVisibility}}" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Remarques" />
+                        <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" MaxLength="500"
+                                 AcceptsReturn="True" TextWrapping="Wrap" Height="72"
+                                 VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                                 IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+
+                        <CheckBox Margin="0,14,0,0"
+                                  IsChecked="{Binding ScanAllEcus}"
+                                  IsEnabled="{Binding CanChooseScan}"
+                                  ToolTip="Ajoute au bilan les codes défaut de l'ABS, des airbags, du boîtier habitacle, du tableau de bord… (véhicules CAN, quelques secondes de plus)">
+                            <TextBlock Text="Lire aussi les autres calculateurs (ABS, airbags…)" TextWrapping="Wrap" />
+                        </CheckBox>
+
+                        <Button Content="{Binding RunLabel}" Margin="0,12,0,0" HorizontalAlignment="Stretch" Padding="0,8"
+                                Style="{DynamicResource AccentButtonStyle}" Command="{Binding RunCommand}"
+                                ToolTip="Lit la batterie, les codes défaut, les autotests, les mesures moteur et les autres calculateurs, puis rédige le bilan" />
+                        <Button Content="Annuler" Margin="0,8,0,0" HorizontalAlignment="Stretch"
+                                Command="{Binding CancelCommand}"
+                                Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="Étapes" />
+                        <ItemsControl ItemsSource="{Binding Steps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:CheckupStepRow}">
+                                    <Grid Margin="0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="26" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock FontSize="14" FontWeight="Bold" VerticalAlignment="Top">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="○" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding State}" Value="Running">
+                                                            <Setter Property="Text" Value="▶" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding State}" Value="Done">
+                                                            <Setter Property="Text" Value="✔" />
+                                                            <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding State}" Value="Failed">
+                                                            <Setter Property="Text" Value="✖" />
+                                                            <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding State}" Value="Pending">
+                                                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding State}" Value="Running">
+                                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock Style="{StaticResource Muted}" Text="{Binding Detail}"
+                                                       Visibility="{Binding Detail, Converter={StaticResource NullToVisibility}}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ProgressBar IsIndeterminate="True" Height="4" Margin="0,10,0,0"
+                                     Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Colonne de droite : bilan -->
+        <Grid Grid.Row="1" Grid.Column="1" Margin="8,0,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Margin="0,0,12,0">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10"
+                            Visibility="{Binding HasSummary, Converter={StaticResource BoolToVisibility}}">
+                    <Button Content="Exporter en PDF…" MinWidth="150" Style="{DynamicResource AccentButtonStyle}"
+                            Command="{Binding ExportPdfCommand}"
+                            ToolTip="Enregistre le rapport complet en PDF, puis l'ouvre" />
+                </StackPanel>
+                <TextBlock TextWrapping="Wrap" Text="{Binding StatusMessage}" Margin="0,0,0,10"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
+                <Border Margin="0,0,0,12" Padding="12" CornerRadius="6" BorderThickness="1"
+                        BorderBrush="{StaticResource DangerBrush}"
+                        Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                        Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVisibility}}">
+                    <TextBlock TextWrapping="Wrap" Text="{Binding ErrorMessage}" />
+                </Border>
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <Grid>
+                    <!-- Avant le premier check-up : ce qui va se passer -->
+                    <Border Style="{StaticResource Card}" VerticalAlignment="Top"
+                            Visibility="{Binding HasStarted, Converter={StaticResource InverseBoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="Ce que fait le check-up" />
+                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
+                                       Text="•  Mesure la tension de la batterie (et la charge de l'alternateur moteur tournant)." />
+                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
+                                       Text="•  Lit les codes défaut de tous les calculateurs OBD : confirmés, en attente et permanents." />
+                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
+                                       Text="•  Vérifie les autotests antipollution, les données figées et les résultats détaillés (mode 06)." />
+                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
+                                       Text="•  Si la case est cochée, lit aussi les codes des autres calculateurs : ABS, airbags, habitacle, tableau de bord… (véhicules CAN)." />
+                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
+                                       Text="•  Relève les principales mesures moteur pendant quelques secondes." />
+                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
+                                       Text="•  En « Contrôle avant achat » : compare aussi le numéro de châssis enregistré dans chaque calculateur et le kilométrage du calculateur moteur avec celui du compteur, et cherche un effacement récent des codes. Saisissez le kilométrage affiché au compteur." />
+                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,12"
+                                       Text="•  Rédige un bilan simple, l'enregistre dans l'historique et permet de l'exporter en PDF." />
+                            <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="Conseil" />
+                            <TextBlock Style="{StaticResource CardDetail}"
+                                       Text="Faites-le moteur chaud et au ralenti : les mesures sont plus représentatives. Le check-up ne modifie rien dans le véhicule et dure de 15 secondes à une minute selon le véhicule." />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Pendant le check-up -->
+                    <Border Style="{StaticResource Card}" VerticalAlignment="Top"
+                            Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="Lecture en cours…" Margin="0,0,0,4" />
+                            <TextBlock Style="{StaticResource CardDetail}"
+                                       Text="Le bilan s'affichera ici à la fin. Ne coupez pas le contact et ne débranchez pas l'adaptateur." />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Le bilan (modèle d'affichage ReportSummaryView, déclaré dans la fenêtre) -->
+                    <ContentControl Content="{Binding Summary}" Focusable="False" />
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>
