@@ -376,6 +376,12 @@ public static class ElectricalAnalyzer
         }
     }
 
+    /// <summary>Gravité d'une tension de charge au ralenti (couleur des listes).</summary>
+    public static FindingLevel IdleFindingLevel(double v, double? loaded) => IdleFinding(v, loaded).Level;
+
+    /// <summary>Gravité d'une tension de charge avec les consommateurs allumés.</summary>
+    public static FindingLevel LoadedFindingLevel(double v) => LoadedFinding(v).Level;
+
     internal static CheckupFinding IdleFinding(double v, double? loaded) => v switch
     {
         > 15.2 => new(FindingLevel.Danger, $"Alternateur : surcharge ({V(v)})",

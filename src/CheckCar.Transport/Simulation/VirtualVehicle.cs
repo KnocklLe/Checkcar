@@ -67,6 +67,12 @@ public sealed partial class VirtualVehicle
     /// <summary>Phares, ventilation et dégivrage allumés : la tension de charge baisse un peu.</summary>
     public bool ElectricalLoadOn { get; set; }
 
+    /// <summary>Baisse de la tension de charge quand les consommateurs sont allumés.</summary>
+    public double LoadVoltageDrop { get; set; } = 0.35;
+
+    /// <summary>Bruit de mesure de la tension (1 = normal, 0 = valeurs exactes pour les tests).</summary>
+    public double VoltageNoise { get; set; } = 1;
+
     /// <summary>Le démarreur tourne (voir <see cref="StartEngine"/>).</summary>
     public bool IsCranking => _crankUntil is { } end && DateTime.Now < end;
 
@@ -74,11 +80,11 @@ public sealed partial class VirtualVehicle
     {
         get
         {
-            var noise = (_random.NextDouble() - 0.5) * 0.2;
+            var noise = (_random.NextDouble() - 0.5) * 0.2 * VoltageNoise;
             if (IsCranking)
-                return CrankingVoltage + _random.NextDouble() * 0.35;
+                return CrankingVoltage + _random.NextDouble() * 0.35 * VoltageNoise;
             if (EngineRunning)
-                return ChargingVoltage - (ElectricalLoadOn ? 0.35 : 0) + noise;
+                return ChargingVoltage - (ElectricalLoadOn ? LoadVoltageDrop : 0) + noise;
             return RestVoltage + noise * 0.3;
         }
     }

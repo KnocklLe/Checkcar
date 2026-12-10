@@ -25,6 +25,11 @@ public sealed partial class MainViewModel : ObservableObject
         Nav = new NavAvailability(this);
         Connection.ShowDtcRequested += () => CurrentPage = AppPage.Dtc;
         Live.ShowTripsRequested += () => CurrentPage = AppPage.Trips;
+        Electrical.Guide.ShowEcusRequested += () =>
+        {
+            if (CanOpen(AppPage.Ecus))
+                CurrentPage = AppPage.Ecus;
+        };
         Session.PropertyChanged += OnSessionChanged;
     }
 
@@ -75,7 +80,7 @@ public sealed partial class MainViewModel : ObservableObject
     };
 
     /// <summary>
-    /// Une page est accessible si le véhicule est connecté (sauf Connexion, Trajets et Historique), et jamais pendant
+    /// Une page est accessible si le véhicule est connecté (sauf Connexion, Trajets, Historique et Batterie : le carnet batterie se remplit aussi au multimètre), et jamais pendant
     /// une opération qui réserve l'adaptateur (check-up, scan des calculateurs, enregistrement) : on reste alors sur sa page.
     /// </summary>
     public bool CanOpen(AppPage page)
@@ -84,7 +89,7 @@ public sealed partial class MainViewModel : ObservableObject
             return true;
         if (Session.IsBusy)
             return false;
-        return page is AppPage.Connection or AppPage.History or AppPage.Trips || Session.IsConnected;
+        return page is AppPage.Connection or AppPage.History or AppPage.Trips or AppPage.Electrical || Session.IsConnected;
     }
 
     /// <summary>Bulle d'aide des entrées du menu désactivées.</summary>
@@ -131,7 +136,7 @@ public sealed partial class MainViewModel : ObservableObject
         // Déconnexion : les pages qui ont besoin du véhicule ne sont plus accessibles
         // (l'historique, lui, reste consultable).
         if (e.PropertyName == nameof(VehicleSession.IsConnected) && !Session.IsConnected
-            && CurrentPage is not (AppPage.History or AppPage.Trips))
+            && CurrentPage is not (AppPage.History or AppPage.Trips or AppPage.Electrical))
             CurrentPage = AppPage.Connection;
     }
 }

@@ -23,6 +23,20 @@ public sealed class BoolToVisibilityConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>Visible si le nombre (ou la liste) n'est pas vide : masque les sections sans contenu.</summary>
+public sealed class CountToVisibilityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value switch
+    {
+        int n => n > 0 ? Visibility.Visible : Visibility.Collapsed,
+        System.Collections.ICollection c => c.Count > 0 ? Visibility.Visible : Visibility.Collapsed,
+        _ => Visibility.Collapsed,
+    };
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 public sealed class InverseBoolConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is not true;

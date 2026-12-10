@@ -16,6 +16,7 @@
             <conv:InverseBoolConverter x:Key="InverseBool" />
             <conv:EnumMatchConverter x:Key="EnumMatch" />
             <conv:NullToVisibilityConverter x:Key="NullToVisibility" />
+            <conv:CountToVisibilityConverter x:Key="CountToVisibility" />
             <conv:StatusBrushConverter x:Key="StatusBrush" />
 
             <!-- Carte : bloc d'information arrondi -->
@@ -118,6 +119,14 @@
             <Style TargetType="controls:TimeSeriesChart">
                 <Setter Property="LineBrush" Value="{DynamicResource ChartSeriesBrush}" />
                 <Setter Property="AccentBrush" Value="{DynamicResource ChartSeriesBrush}" />
+                <Setter Property="GridBrush" Value="{DynamicResource ChartGridBrush}" />
+                <Setter Property="AxisBrush" Value="{DynamicResource ChartAxisBrush}" />
+                <Setter Property="TextBrush" Value="{DynamicResource ChartTextBrush}" />
+                <Setter Property="MutedTextBrush" Value="{DynamicResource ChartTextMutedBrush}" />
+                <Setter Property="TooltipBrush" Value="{DynamicResource ChartTooltipBrush}" />
+            </Style>
+            <Style TargetType="controls:BatteryHistoryChart">
+                <Setter Property="LineBrush" Value="{DynamicResource ChartSeriesBrush}" />
                 <Setter Property="GridBrush" Value="{DynamicResource ChartGridBrush}" />
                 <Setter Property="AxisBrush" Value="{DynamicResource ChartAxisBrush}" />
                 <Setter Property="TextBrush" Value="{DynamicResource ChartTextBrush}" />

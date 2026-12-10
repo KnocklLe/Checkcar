@@ -76,7 +76,18 @@ The **Batterie et charge** page is a guided test, like at a garage, based on the
 3. **Alternator at idle**: 13.4–14.9 V = charging, below 12.8 V = not charging, above 15.2 V = overcharge;
 4. **Alternator with loads** (headlights, blower, rear defroster): the charge must stay above 13.2 V. A low idle voltage that rises with the loads is recognised as a smart (controlled) alternator.
 
-Each step can be skipped; a curve shows the voltage during the whole test, and the summary can be copied. Limits: these are voltage readings, not a real battery test (no cold-cranking amps or internal resistance) nor a parasitic drain measurement. In the simulator, the virtual car stops, starts and switches its loads on by itself.
+Each step can be skipped; a curve shows the voltage during the whole test, and the summary can be copied or saved to the battery log. Limits: these are voltage readings, not a real battery test (no cold-cranking amps or internal resistance) nor a parasitic drain measurement. In the simulator, the virtual car stops, starts and switches its loads on by itself.
+
+## Battery log and drain search
+
+For a battery that goes flat when the car is parked. It also works **without an adapter**, with a plain multimeter:
+
+- **Battery log** (one per vehicle, picked automatically from the VIN when connected): resting voltage readings typed from a multimeter (0.01 V) or measured by the adapter, with the time of the last drive, a "fresh from the charger" flag, outside temperature and a note; charging checks (idle / with loads, typed or saved from the guided test); battery type, year and capacity if known. A chart shows each parking period on a date axis with the 100 / 75 / 50 / 25 % reference lines. The adapter can be calibrated against the multimeter.
+- **Analysis**: a deterministic engine (`BatteryDrainAnalyzer`, no UI) computes the voltage drop per day for each parking period (least squares, readings taken less than 6 h after a drive or 12 h after a charger are left out, measurement uncertainty taken into account) and gives ranked hypotheses — abnormal drain while parked, aging battery, undercharged battery, charging fault, added accessory, or not enough data — each with what was measured, possible causes, a confidence level and the checks to do. It never turns a voltage into amperes or into a precise capacity, and never presents a hypothesis as certain.
+- **Drain search**: a guided path, from what needs no tools (anything left plugged in, added accessories, parking conditions, low-voltage trouble codes) to measuring the resting current with a multimeter in series (step-by-step procedure, readings saved in the log) and when to see a professional.
+- **Demo**: with the simulator, six scenarios (healthy, aging, undercharged, alternator fault, progressive drain, suspected parasitic drain) simulate a week of parking read through the virtual adapter; they go to a separate demo log.
+
+Data stays on the PC (`%LOCALAPPDATA%\CheckCar\Batterie`, one JSON file per vehicle; a deleted log goes to the Recycle Bin).
 
 ## All ECUs (ABS, airbags…)
 
@@ -119,3 +130,4 @@ dotnet test CheckCar.slnx
 - [x] **Phase 7**: scan of all ECUs (UDS / KWP2000 over CAN) — ABS, airbags, body, instrument cluster, steering…: trouble codes with failure type, part number and software, per-ECU clearing, added to the check-up and the PDF (`src/CheckCar.Core/Uds`)
 - [x] **Phase 8**: adapter check on connection (clone, refused commands, responsiveness), used-car pre-purchase check, help cards per trouble code, trip recording and replay, automatic updates (GitHub releases)
 - [x] **Phase 9**: guided battery, starting and alternator test (`src/CheckCar.Core/Electrical`)
+- [x] **Phase 10**: battery log (multimeter or adapter), parked-drain analysis with ranked hypotheses, guided drain search, six simulator scenarios

@@ -76,7 +76,18 @@ La page **Batterie et charge** est un test guidé, comme au garage, à partir de
 3. **Alternateur au ralenti** : 13,4 à 14,9 V = charge correcte, sous 12,8 V = ne charge pas, au-dessus de 15,2 V = surcharge ;
 4. **Alternateur avec les consommateurs** (phares, ventilation, dégivrage) : la charge doit rester au-dessus de 13,2 V. Une tension faible au ralenti qui remonte avec les consommateurs est reconnue comme un alternateur piloté.
 
-Chaque étape peut être passée ; une courbe montre la tension pendant tout le test, et le bilan peut être copié. Limites : ce sont des mesures de tension, pas un vrai test de batterie (ni courant de démarrage, ni résistance interne), ni une mesure de consommation à l'arrêt. Avec le simulateur, la voiture virtuelle coupe son moteur, démarre et allume ses consommateurs toute seule.
+Chaque étape peut être passée ; une courbe montre la tension pendant tout le test, et le bilan peut être copié ou enregistré dans le carnet batterie. Limites : ce sont des mesures de tension, pas un vrai test de batterie (ni courant de démarrage, ni résistance interne), ni une mesure de consommation à l'arrêt. Avec le simulateur, la voiture virtuelle coupe son moteur, démarre et allume ses consommateurs toute seule.
+
+## Carnet batterie et recherche de fuite
+
+Pour une batterie qui se vide quand la voiture ne roule pas. Fonctionne aussi **sans adaptateur**, avec un simple multimètre :
+
+- **Carnet batterie** (un par véhicule, choisi automatiquement grâce au VIN une fois connecté) : relevés de tension au repos tapés depuis un multimètre (au centième de volt) ou mesurés par l'adaptateur, avec l'heure du dernier trajet, « sort du chargeur », température extérieure et remarque ; contrôles de charge (ralenti / avec consommateurs, tapés ou enregistrés depuis le test guidé) ; type, année et capacité de la batterie si on les connaît. Un graphique montre chaque immobilisation sur un axe de dates, avec les repères 100 / 75 / 50 / 25 %. L'adaptateur peut être calibré avec le multimètre.
+- **Analyse** : un moteur déterministe (`BatteryDrainAnalyzer`, sans interface) calcule la baisse de tension par jour de chaque immobilisation (moindres carrés ; les relevés pris moins de 6 h après un trajet ou 12 h après un chargeur sont écartés ; l'incertitude de mesure est prise en compte) et propose des hypothèses classées — décharge anormale à l'arrêt, batterie vieillissante, batterie insuffisamment chargée, charge défaillante, équipement ajouté, ou données insuffisantes — chacune avec ce qui a été mesuré, les causes possibles, un niveau de confiance et les vérifications à faire. Il ne transforme jamais une tension en ampères ni en capacité précise, et ne présente jamais une hypothèse comme certaine.
+- **Recherche de fuite** : un parcours guidé, de ce qui ne demande aucun outil (ce qui est resté branché, équipements ajoutés, conditions d'immobilisation, codes défaut de sous-tension) jusqu'à la mesure du courant voiture fermée au multimètre en série (méthode pas à pas, mesures enregistrées dans le carnet) et quand passer la main à un professionnel.
+- **Démo** : avec le simulateur, six scénarios (batterie saine, vieillissante, insuffisamment chargée, alternateur défaillant, décharge progressive, consommation parasite suspectée) simulent une semaine d'immobilisation lue par l'adaptateur virtuel ; ils vont dans un carnet de démo séparé.
+
+Les données restent sur le PC (`%LOCALAPPDATA%\CheckCar\Batterie`, un fichier JSON par véhicule ; un carnet supprimé part dans la Corbeille).
 
 ## Tous les calculateurs (ABS, airbags…)
 
@@ -119,3 +130,4 @@ dotnet test CheckCar.slnx
 - [x] **Phase 7** : scan de tous les calculateurs (UDS / KWP2000 sur CAN) — ABS, airbags, habitacle, tableau de bord, direction… : codes défaut avec type de panne, référence et logiciel, effacement calculateur par calculateur, ajouté au check-up et au PDF (`src/CheckCar.Core/Uds`)
 - [x] **Phase 8** : vérification de l'adaptateur à la connexion (copie, commandes refusées, réactivité), contrôle avant achat d'occasion, fiches d'aide par code défaut, enregistrement et relecture de trajets, mises à jour automatiques (releases GitHub)
 - [x] **Phase 9** : test guidé batterie, démarrage et alternateur (`src/CheckCar.Core/Electrical`)
+- [x] **Phase 10** : carnet batterie (multimètre ou adaptateur), analyse de la décharge à l'arrêt avec hypothèses classées, recherche de fuite guidée, six scénarios dans le simulateur

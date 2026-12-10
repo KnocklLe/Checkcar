@@ -37,7 +37,35 @@ public sealed partial class ElectricalViewModel : ObservableObject
     private ElectricalMeasurements _measurements = new();
     private CancellationTokenSource? _cts;
 
+    public ElectricalViewModel()
+    {
+        Carnet = new BatteryLogViewModel();
+        Guide = new DrainGuideViewModel(Carnet);
+    }
+
     public VehicleSession Session { get; } = VehicleSession.Current;
+
+    /// <summary>Onglets « Carnet batterie » et « Analyse » (relevés au multimètre ou à l'adaptateur).</summary>
+    public BatteryLogViewModel Carnet { get; }
+
+    /// <summary>Onglet « Recherche de fuite ».</summary>
+    public DrainGuideViewModel Guide { get; }
+
+    /// <summary>Onglet affiché : 0 test guidé, 1 carnet, 2 analyse, 3 recherche de fuite.</summary>
+    [ObservableProperty]
+    private int _selectedTab;
+
+    [RelayCommand]
+    private void OpenCarnet() => SelectedTab = 1;
+
+    /// <summary>Un message d'un onglet ne doit pas rester affiché dans un autre.</summary>
+    partial void OnSelectedTabChanged(int value)
+    {
+        Carnet.StatusMessage = null;
+        Carnet.ErrorMessage = null;
+        Guide.StatusMessage = null;
+        Guide.ErrorMessage = null;
+    }
 
     /// <summary>Courbe de la tension depuis le début du test.</summary>
     public SeriesBuffer Series { get; } = new(1800);
@@ -48,7 +76,7 @@ public sealed partial class ElectricalViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIntro), nameof(IsStepActive), nameof(IsDone), nameof(StepNumberText),
         nameof(StepTitle), nameof(StepInstructions), nameof(ActionLabel), nameof(DemoNote), nameof(CanSkip), nameof(ChartWindow))]
-    [NotifyCanExecuteChangedFor(nameof(MeasureCommand), nameof(SkipCommand))]
+    [NotifyCanExecuteChangedFor(nameof(MeasureCommand), nameof(SkipCommand), nameof(SaveToLogCommand))]
     private ElectricalStage _stage = ElectricalStage.Intro;
 
     [ObservableProperty]
@@ -72,8 +100,15 @@ public sealed partial class ElectricalViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasFindings))]
-    [NotifyCanExecuteChangedFor(nameof(CopyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CopyCommand), nameof(SaveToLogCommand))]
     private ElectricalReport? _report;
+
+    /// <summary>Le bilan affiché a déjà été enregistré dans le carnet.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveToLogCommand))]
+    private bool _reportSaved;
+
+    partial void OnReportChanged(ElectricalReport? value) => ReportSaved = false;
 
     public bool IsIntro => Stage == ElectricalStage.Intro;
 
@@ -139,7 +174,15 @@ public sealed partial class ElectricalViewModel : ObservableObject
             _ => null,
         };
 
-    public void OnNavigatedTo() => OnPropertyChanged(nameof(DemoNote));
+    public void OnNavigatedTo()
+    {
+        OnPropertyChanged(nameof(DemoNote));
+        Carnet.OnNavigatedTo();
+
+        // Sans adaptateur, le test guidé ne peut rien mesurer : on ouvre le carnet (relevés au multimètre).
+        if (!Session.IsConnected && SelectedTab == 0 && Stage == ElectricalStage.Intro)
+            SelectedTab = 1;
+    }
 
     private bool CanStart() => !IsMeasuring;
 
@@ -330,6 +373,18 @@ public sealed partial class ElectricalViewModel : ObservableObject
         var vehicle = vin is null ? null : $"Véhicule : {vin.Vin}" + (vin.Manufacturer is null ? "" : $" ({vin.Manufacturer})");
         Clipboard.SetText(Report.ToText(vehicle));
         StatusMessage = "Bilan copié : vous pouvez le coller dans un message ou un document.";
+    }
+
+    private bool CanSaveToLog() => Report is { IsEmpty: false } && IsDone && !ReportSaved;
+
+    [RelayCommand(CanExecute = nameof(CanSaveToLog))]
+    private void SaveToLog()
+    {
+        if (Report is null)
+            return;
+        Carnet.AddCheck(ChargingCheck.FromReport(Report, DateTimeOffset.Now));
+        ReportSaved = true;
+        StatusMessage = $"Bilan enregistré dans le carnet « {Carnet.Selected?.Title} » : l'onglet « Analyse » en tient compte.";
     }
 
     private void NextStage()

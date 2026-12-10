@@ -13,3 +13,6 @@ artifacts/
 *.user
 *.suo
 .claude/settings.local.json
+
+# Sous-agent Neon (Antigravity) : tâches, contexte et journal, propres à ce poste
+.neon/

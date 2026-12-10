@@ -6,6 +6,7 @@
              xmlns:vm="clr-namespace:CheckCar.App.ViewModels"
              xmlns:controls="clr-namespace:CheckCar.App.Controls"
              xmlns:checkup="clr-namespace:CheckCar.Core.Checkup;assembly=CheckCar.Core"
+             xmlns:electrical="clr-namespace:CheckCar.Core.Electrical;assembly=CheckCar.Core"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:ElectricalViewModel}"
              d:DesignWidth="960" d:DesignHeight="900">
@@ -33,131 +34,766 @@
             </Border>
         </DataTemplate>
 
+        <!-- Liste à puces (phrases de l'analyse et du guide) -->
+        <DataTemplate x:Key="BulletTemplate">
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="•" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" />
+            </Grid>
+        </DataTemplate>
+
         <Style x:Key="StepLine" TargetType="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+
+        <Style x:Key="SubTitle" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,12,0,6" />
+        </Style>
+
+        <Style x:Key="DeleteButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalAlignment" Value="Top" />
         </Style>
     </UserControl.Resources>
 
     <Grid Margin="32,24,20,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <!-- En-tête -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+        <StackPanel Grid.Row="0" Margin="0,0,12,8">
             <TextBlock Style="{StaticResource PageTitle}" Text="Batterie et charge" />
             <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
-                       Text="Test guidé de la batterie, du démarrage et de l'alternateur, comme au garage." />
+                       Text="Test guidé de la batterie et de l'alternateur, carnet de tension sur plusieurs jours et recherche d'une batterie qui se vide. Le carnet marche aussi sans adaptateur, avec un multimètre." />
         </StackPanel>
 
-        <!-- Messages -->
-        <StackPanel Grid.Row="1" Margin="0,0,12,0">
-            <Border Margin="0,0,0,12" Padding="12" CornerRadius="6" BorderThickness="1"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                    Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}"
-                    Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}">
-                <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding StatusMessage}" />
-            </Border>
-            <Border Margin="0,0,0,12" Padding="12" CornerRadius="6" BorderThickness="1"
-                    BorderBrush="{StaticResource DangerBrush}"
-                    Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
-                    Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVisibility}}">
-                <TextBlock TextWrapping="Wrap" Text="{Binding ErrorMessage}" />
-            </Border>
-        </StackPanel>
+        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab}" Background="Transparent" BorderThickness="0" Padding="0,8,0,0">
 
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
-            <StackPanel>
+            <!-- ============================================================ TEST GUIDÉ -->
+            <TabItem Header="Test guidé">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
 
-                <!-- Présentation -->
-                <Border Style="{StaticResource Card}" Visibility="{Binding IsIntro, Converter={StaticResource BoolToVisibility}}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="Comment ça se passe" />
-                        <TextBlock Style="{StaticResource StepLine}">
-                            <Run FontWeight="SemiBold" Text="1. Batterie au repos" /><Run Text=" : moteur arrêté, la tension dit si la batterie est chargée." />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource StepLine}">
-                            <Run FontWeight="SemiBold" Text="2. Démarrage" /><Run Text=" : la chute de tension pendant que le démarreur tourne montre si la batterie a encore de la force." />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource StepLine}">
-                            <Run FontWeight="SemiBold" Text="3. Alternateur au ralenti" /><Run Text=" : moteur tournant, la tension doit monter, signe que la batterie se recharge." />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource StepLine}">
-                            <Run FontWeight="SemiBold" Text="4. Alternateur avec les consommateurs" /><Run Text=" : phares, ventilation et dégivrage allumés, la charge doit tenir." />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0"
-                                   Text="Moteur tournant : dehors ou dans un endroit aéré, frein à main serré, boîte au point mort (ou sur P). Comptez 2 à 3 minutes. Chaque étape peut être passée, par exemple si vous ne pouvez pas démarrer la voiture." />
-                        <Button Content="Commencer le test" MinWidth="160" Margin="0,14,0,0" HorizontalAlignment="Left"
-                                Style="{DynamicResource AccentButtonStyle}" Command="{Binding StartTestCommand}" />
+                    <StackPanel Grid.Row="0" Margin="0,0,12,0">
+                        <Border Margin="0,0,0,12" Padding="12" CornerRadius="6" BorderThickness="1"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}"
+                                Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}">
+                            <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding StatusMessage}" />
+                        </Border>
+                        <Border Margin="0,0,0,12" Padding="12" CornerRadius="6" BorderThickness="1"
+                                BorderBrush="{StaticResource DangerBrush}"
+                                Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                                Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVisibility}}">
+                            <TextBlock TextWrapping="Wrap" Text="{Binding ErrorMessage}" />
+                        </Border>
                     </StackPanel>
-                </Border>
 
-                <!-- Étape en cours -->
-                <Border Style="{StaticResource Card}" Visibility="{Binding IsStepActive, Converter={StaticResource BoolToVisibility}}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource CardTitle}" Text="{Binding StepNumberText}" />
-                        <TextBlock Text="{Binding StepTitle}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding StepInstructions}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0" FontStyle="Italic" Text="{Binding DemoNote}"
-                                   Visibility="{Binding DemoNote, Converter={StaticResource NullToVisibility}}" />
-                        <WrapPanel Margin="0,14,0,0">
-                            <Button Content="{Binding ActionLabel}" MinWidth="160" Margin="0,0,8,8"
-                                    Style="{DynamicResource AccentButtonStyle}" Command="{Binding MeasureCommand}" />
-                            <Button Content="Passer cette étape" Margin="0,0,8,8" Command="{Binding SkipCommand}" />
-                            <Button Content="Annuler" Margin="0,0,8,8" Command="{Binding CancelCommand}"
-                                    Visibility="{Binding IsMeasuring, Converter={StaticResource BoolToVisibility}}" />
-                        </WrapPanel>
-                        <ProgressBar IsIndeterminate="True" Height="4" Margin="0,4,0,0"
-                                     Visibility="{Binding IsMeasuring, Converter={StaticResource BoolToVisibility}}" />
-                    </StackPanel>
-                </Border>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+                        <StackPanel>
 
-                <!-- Verdict -->
-                <Border Style="{StaticResource Card}" Visibility="{Binding IsDone, Converter={StaticResource BoolToVisibility}}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource CardTitle}" Text="Résultat du test" />
-                        <TextBlock Text="{Binding Report.Title}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
-                                   Foreground="{Binding Report.Level, Converter={StaticResource StatusBrush}}" />
-                        <TextBlock Text="{Binding Report.Summary}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                        <WrapPanel Margin="0,14,0,0">
-                            <Button Content="Copier le bilan" Margin="0,0,8,8" Command="{Binding CopyCommand}" />
-                            <Button Content="Refaire le test" Margin="0,0,8,8" Command="{Binding StartTestCommand}" />
-                        </WrapPanel>
-                        <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
-                                   Text="Mesures faites par l'adaptateur OBD : elles donnent une bonne idée, mais ne remplacent pas un test de batterie en atelier (testeur de batterie, souvent gratuit en centre auto)." />
-                    </StackPanel>
-                </Border>
+                            <!-- Sans adaptateur -->
+                            <Border Style="{StaticResource Card}"
+                                    Visibility="{Binding Session.IsConnected, Converter={StaticResource InverseBoolToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Adaptateur non connecté" />
+                                    <TextBlock TextWrapping="Wrap"
+                                               Text="Le test guidé lit la tension par l'adaptateur OBD : connectez-vous d'abord (page Connexion). Sans adaptateur, vous pouvez déjà suivre votre batterie au multimètre dans l'onglet « Carnet batterie »." />
+                                    <Button Content="Ouvrir le carnet batterie" Margin="0,12,0,0" HorizontalAlignment="Left"
+                                            Command="{Binding OpenCarnetCommand}" />
+                                </StackPanel>
+                            </Border>
 
-                <!-- Tension en direct -->
-                <Border Style="{StaticResource Card}" Visibility="{Binding HasCurve, Converter={StaticResource BoolToVisibility}}">
-                    <StackPanel>
-                        <Grid>
-                            <TextBlock Style="{StaticResource CardTitle}" Text="Tension de la batterie pendant le test" VerticalAlignment="Center" />
-                            <TextBlock HorizontalAlignment="Right" FontSize="26" FontWeight="SemiBold" Text="{Binding LiveVoltage}" />
-                        </Grid>
-                        <controls:TimeSeriesChart Height="190" Margin="0,8,0,0"
-                                                  Series="{Binding Series}"
-                                                  Revision="{Binding Revision}"
-                                                  Unit="V"
-                                                  Decimals="2"
-                                                  MinSpan="2"
-                                                  WindowSeconds="{Binding ChartWindow}"
-                                                  ElapsedTime="True"
-                                                  SurfaceBrush="{DynamicResource ChartSurfaceBrush}" />
-                    </StackPanel>
-                </Border>
+                            <!-- Présentation -->
+                            <Border Style="{StaticResource Card}" Visibility="{Binding IsIntro, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Comment ça se passe" />
+                                    <TextBlock Style="{StaticResource StepLine}">
+                                        <Run FontWeight="SemiBold" Text="1. Batterie au repos" /><Run Text=" : moteur arrêté, la tension dit si la batterie est chargée." />
+                                    </TextBlock>
+                                    <TextBlock Style="{StaticResource StepLine}">
+                                        <Run FontWeight="SemiBold" Text="2. Démarrage" /><Run Text=" : la chute de tension pendant que le démarreur tourne montre si la batterie a encore de la force." />
+                                    </TextBlock>
+                                    <TextBlock Style="{StaticResource StepLine}">
+                                        <Run FontWeight="SemiBold" Text="3. Alternateur au ralenti" /><Run Text=" : moteur tournant, la tension doit monter, signe que la batterie se recharge." />
+                                    </TextBlock>
+                                    <TextBlock Style="{StaticResource StepLine}">
+                                        <Run FontWeight="SemiBold" Text="4. Alternateur avec les consommateurs" /><Run Text=" : phares, ventilation et dégivrage allumés, la charge doit tenir." />
+                                    </TextBlock>
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0"
+                                               Text="Moteur tournant : dehors ou dans un endroit aéré, frein à main serré, boîte au point mort (ou sur P). Comptez 2 à 3 minutes. Chaque étape peut être passée, par exemple si vous ne pouvez pas démarrer la voiture." />
+                                    <Button Content="Commencer le test" MinWidth="160" Margin="0,14,0,0" HorizontalAlignment="Left"
+                                            Style="{DynamicResource AccentButtonStyle}" Command="{Binding StartTestCommand}"
+                                            IsEnabled="{Binding Session.IsConnected}" />
+                                </StackPanel>
+                            </Border>
 
-                <!-- Résultats des étapes -->
-                <Border Style="{StaticResource Card}" Visibility="{Binding HasFindings, Converter={StaticResource BoolToVisibility}}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="Résultats" />
-                        <ItemsControl ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource FindingTemplate}" />
+                            <!-- Étape en cours -->
+                            <Border Style="{StaticResource Card}" Visibility="{Binding IsStepActive, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource CardTitle}" Text="{Binding StepNumberText}" />
+                                    <TextBlock Text="{Binding StepTitle}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding StepInstructions}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0" FontStyle="Italic" Text="{Binding DemoNote}"
+                                               Visibility="{Binding DemoNote, Converter={StaticResource NullToVisibility}}" />
+                                    <WrapPanel Margin="0,14,0,0">
+                                        <Button Content="{Binding ActionLabel}" MinWidth="160" Margin="0,0,8,8"
+                                                Style="{DynamicResource AccentButtonStyle}" Command="{Binding MeasureCommand}" />
+                                        <Button Content="Passer cette étape" Margin="0,0,8,8" Command="{Binding SkipCommand}" />
+                                        <Button Content="Annuler" Margin="0,0,8,8" Command="{Binding CancelCommand}"
+                                                Visibility="{Binding IsMeasuring, Converter={StaticResource BoolToVisibility}}" />
+                                    </WrapPanel>
+                                    <ProgressBar IsIndeterminate="True" Height="4" Margin="0,4,0,0"
+                                                 Visibility="{Binding IsMeasuring, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Verdict -->
+                            <Border Style="{StaticResource Card}" Visibility="{Binding IsDone, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource CardTitle}" Text="Résultat du test" />
+                                    <TextBlock Text="{Binding Report.Title}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
+                                               Foreground="{Binding Report.Level, Converter={StaticResource StatusBrush}}" />
+                                    <TextBlock Text="{Binding Report.Summary}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                    <WrapPanel Margin="0,14,0,0">
+                                        <Button Content="Enregistrer dans le carnet" Margin="0,0,8,8"
+                                                Style="{DynamicResource AccentButtonStyle}" Command="{Binding SaveToLogCommand}" />
+                                        <Button Content="Copier le bilan" Margin="0,0,8,8" Command="{Binding CopyCommand}" />
+                                        <Button Content="Refaire le test" Margin="0,0,8,8" Command="{Binding StartTestCommand}" />
+                                    </WrapPanel>
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
+                                               Text="Mesures faites par l'adaptateur OBD : elles donnent une bonne idée, mais ne remplacent pas un test de batterie en atelier (testeur de batterie, souvent gratuit en centre auto)." />
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
+                                               Text="En partant, débranchez l'adaptateur : laissé sur la prise, il consomme un peu de courant voiture fermée." />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Tension en direct -->
+                            <Border Style="{StaticResource Card}" Visibility="{Binding HasCurve, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
+                                    <Grid>
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="Tension de la batterie pendant le test" VerticalAlignment="Center" />
+                                        <TextBlock HorizontalAlignment="Right" FontSize="26" FontWeight="SemiBold" Text="{Binding LiveVoltage}" />
+                                    </Grid>
+                                    <controls:TimeSeriesChart Height="190" Margin="0,8,0,0"
+                                                              Series="{Binding Series}"
+                                                              Revision="{Binding Revision}"
+                                                              Unit="V"
+                                                              Decimals="2"
+                                                              MinSpan="2"
+                                                              WindowSeconds="{Binding ChartWindow}"
+                                                              ElapsedTime="True"
+                                                              SurfaceBrush="{DynamicResource ChartSurfaceBrush}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Résultats des étapes -->
+                            <Border Style="{StaticResource Card}" Visibility="{Binding HasFindings, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Résultats" />
+                                    <ItemsControl ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource FindingTemplate}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- ============================================================ CARNET BATTERIE -->
+            <TabItem Header="Carnet batterie">
+                <Grid DataContext="{Binding Carnet}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Margin="0,0,12,0">
+                        <Border Margin="0,0,0,12" Padding="12" CornerRadius="6" BorderThickness="1"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}"
+                                Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}">
+                            <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding StatusMessage}" />
+                        </Border>
+                        <Border Margin="0,0,0,12" Padding="12" CornerRadius="6" BorderThickness="1"
+                                BorderBrush="{StaticResource DangerBrush}"
+                                Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                                Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVisibility}}">
+                            <TextBlock TextWrapping="Wrap" Text="{Binding ErrorMessage}" />
+                        </Border>
                     </StackPanel>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+                        <StackPanel>
+
+                            <!-- Véhicule et batterie -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Véhicule et batterie" />
+                                    <WrapPanel>
+                                        <ComboBox MinWidth="280" Margin="0,0,8,8" ItemsSource="{Binding Logs}" SelectedItem="{Binding Selected}"
+                                                  DisplayMemberPath="Title" />
+                                        <Button Content="Nouveau carnet" Margin="0,0,8,8" Command="{Binding NewLogCommand}" />
+                                        <Button Content="Supprimer" Margin="0,0,8,8" Command="{Binding DeleteLogCommand}" />
+                                    </WrapPanel>
+                                    <Button Content="{Binding LinkVinText}" Margin="0,0,0,8" HorizontalAlignment="Left"
+                                            Command="{Binding LinkVinCommand}"
+                                            Visibility="{Binding CanLinkVin, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock Style="{StaticResource Muted}" FontStyle="Italic" Margin="0,0,0,8"
+                                               Text="Carnet de démonstration : relevés simulés par la voiture virtuelle, pas ceux de votre véhicule."
+                                               Visibility="{Binding IsDemoLog, Converter={StaticResource BoolToVisibility}}" />
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="16" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Nom du carnet" />
+                                            <TextBox Text="{Binding VehicleTitle, UpdateSourceTrigger=LostFocus}" />
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Type de batterie" />
+                                            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding BatteryTypes}"
+                                                      DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding BatteryType}" />
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Trajets habituels" />
+                                            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding TripHabits}"
+                                                      DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Trips}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Année de pose de la batterie (si connue)" />
+                                            <TextBox Text="{Binding BatteryYearText, UpdateSourceTrigger=LostFocus}" />
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Capacité en Ah (si connue)" />
+                                            <TextBox Text="{Binding CapacityText, UpdateSourceTrigger=LostFocus}" />
+                                            <TextBlock Style="{StaticResource Muted}" Margin="0,10,0,0"
+                                                       Text="Ces informations sont sur l'étiquette de la batterie (par exemple « 60 Ah », « AGM », « EFB »). Laissez vide si vous ne savez pas : l'analyse en tient compte." />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Nouveau relevé -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Ajouter un relevé de tension" />
+                                    <TextBlock TextWrapping="Wrap"
+                                               Text="Au multimètre : position 20 V continu (V⎓), pointe rouge sur la borne +, pointe noire sur la borne −. Mesurez voiture fermée depuis au moins 6 heures, idéalement le matin avant de rouler, sans rien allumer." />
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
+                                               Text="Pour suivre une décharge : un relevé par jour, à peu près à la même heure, sans rouler entre deux relevés. Notez la date du dernier trajet : c'est le point de départ du calcul." />
+
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="16" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Tension lue (V)" />
+                                            <TextBox Text="{Binding VoltsText, UpdateSourceTrigger=PropertyChanged}" FontSize="18" />
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Date et heure de la mesure" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <DatePicker Width="220" SelectedDate="{Binding ReadingDate}" />
+                                                <TextBox Width="80" Margin="8,0,0,0" Text="{Binding ReadingTimeText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Mesuré avec" />
+                                            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding VoltageSources}"
+                                                      DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding ReadingSource}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Dernier trajet (moteur coupé le…)" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <DatePicker Width="220" SelectedDate="{Binding RestDate}" />
+                                                <TextBox Width="80" Margin="8,0,0,0" Text="{Binding RestTimeText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Température extérieure en °C (si connue)" />
+                                            <TextBox Text="{Binding TemperatureText, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Remarque (par exemple « dashcam débranchée »)" />
+                                            <TextBox Text="{Binding NoteText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <CheckBox Margin="0,12,0,0" IsChecked="{Binding AfterFullCharge}"
+                                              Content="La batterie a été rechargée au chargeur avant cette immobilisation" />
+                                    <WrapPanel Margin="0,14,0,0">
+                                        <Button Content="Ajouter le relevé" MinWidth="160" Margin="0,0,8,8"
+                                                Style="{DynamicResource AccentButtonStyle}" Command="{Binding AddReadingCommand}" />
+                                        <Button Content="Mesurer avec l'adaptateur" Margin="0,0,8,8" Command="{Binding MeasureWithAdapterCommand}"
+                                                Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}" />
+                                    </WrapPanel>
+                                    <ProgressBar IsIndeterminate="True" Height="4" Margin="0,4,0,0"
+                                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Courbe -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Évolution de la tension au repos" />
+                                    <controls:BatteryHistoryChart Height="300" Points="{Binding ChartPoints}"
+                                                                  SurfaceBrush="{DynamicResource ChartSurfaceBrush}" />
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0"
+                                               Text="Une ligne par immobilisation (entre deux trajets). Point creux : relevé qui ne sert pas au calcul (repos trop court, juste après le chargeur, date du dernier trajet inconnue…). Pointillés : repères de charge d'une batterie classique au repos vers 20 °C ; une AGM pleine affiche un peu plus." />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Relevés -->
+                            <Border Style="{StaticResource Card}" Visibility="{Binding HasReadings, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Relevés" />
+                                    <ItemsControl ItemsSource="{Binding Readings}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:ReadingRow}">
+                                                <Border BorderThickness="0,0,0,1" Padding="0,8"
+                                                        BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="90" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding VoltsText}" FontSize="16" FontWeight="SemiBold" />
+                                                        <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                                            <TextBlock Text="{Binding WhenText}" TextWrapping="Wrap" />
+                                                            <TextBlock Style="{StaticResource Muted}" Text="{Binding Details}" Margin="0,2,0,0" />
+                                                            <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,0"
+                                                                       Foreground="{StaticResource WarnTextBrush}"
+                                                                       Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisibility}}" />
+                                                        </StackPanel>
+                                                        <Button Grid.Column="2" Content="Supprimer" Style="{StaticResource DeleteButton}"
+                                                                Command="{Binding DataContext.DeleteReadingCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                CommandParameter="{Binding}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Contrôle de la charge -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Contrôle de la charge (moteur tournant)" />
+                                    <TextBlock TextWrapping="Wrap"
+                                               Text="Au multimètre, moteur au ralenti : notez la tension aux bornes de la batterie. Puis allumez phares, ventilation à fond et dégivrage arrière, et notez-la de nouveau. Dehors ou dans un endroit aéré, frein à main serré." />
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
+                                               Text="Repères habituels : 13,4 à 14,9 V au ralenti, au moins 13,2 V avec les consommateurs. Certaines voitures récentes chargent moins au ralenti : c'est normal si la tension remonte avec les consommateurs." />
+                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                        <StackPanel Width="170">
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Au ralenti (V)" />
+                                            <TextBox Text="{Binding IdleText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Width="230" Margin="16,0,0,0">
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Avec les consommateurs (V)" />
+                                            <TextBox Text="{Binding LoadedText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <Button Content="Ajouter le contrôle" Margin="16,0,0,0" VerticalAlignment="Bottom"
+                                                Command="{Binding AddChargingCheckCommand}" />
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,10,0,0"
+                                               Text="Avec l'adaptateur, le test guidé (premier onglet) fait ces mesures et le démarrage : utilisez ensuite « Enregistrer dans le carnet »." />
+
+                                    <ItemsControl ItemsSource="{Binding Checks}" Margin="0,8,0,0"
+                                                  Visibility="{Binding HasChecks, Converter={StaticResource BoolToVisibility}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:ChargingRow}">
+                                                <Border BorderThickness="0,1,0,0" Padding="0,8"
+                                                        BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="22" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
+                                                                   VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,5,0,0"
+                                                                   Fill="{Binding Level, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
+                                                        <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                                            <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                            <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0">
+                                                                <Run Text="{Binding WhenText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding SourceText, Mode=OneWay}" />
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                        <Button Grid.Column="2" Content="Supprimer" Style="{StaticResource DeleteButton}"
+                                                                Command="{Binding DataContext.DeleteCheckCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                CommandParameter="{Binding}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Calibrage de l'adaptateur -->
+                            <Border Style="{StaticResource Card}" Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Calibrer l'adaptateur avec le multimètre" />
+                                    <TextBlock TextWrapping="Wrap"
+                                               Text="L'adaptateur mesure la tension sur la prise OBD, souvent avec 0,1 à 0,2 V d'écart. Moteur arrêté, mesurez au même moment la batterie au multimètre et tapez la valeur : CheckCar corrigera ses prochaines mesures." />
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0" Text="{Binding CalibrationText}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                        <StackPanel Width="200">
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Valeur du multimètre (V)" />
+                                            <TextBox Text="{Binding MultimeterText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <Button Content="Calibrer" Margin="16,0,0,0" VerticalAlignment="Bottom" Command="{Binding CalibrateCommand}" />
+                                        <Button Content="Effacer le calibrage" Margin="8,0,0,0" VerticalAlignment="Bottom" Command="{Binding ResetCalibrationCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Démo -->
+                            <Border Style="{StaticResource Card}" Visibility="{Binding IsDemoConnected, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Démo : simuler une semaine d'immobilisation" />
+                                    <TextBlock TextWrapping="Wrap"
+                                               Text="La voiture virtuelle reste garée une semaine : CheckCar relève sa tension chaque jour par l'adaptateur virtuel, puis fait le test de charge. Les relevés vont dans le carnet « Démo », jamais dans les vôtres." />
+                                    <ComboBox Width="380" HorizontalAlignment="Left" Margin="0,12,0,0" ItemsSource="{Binding Scenarios}"
+                                              SelectedItem="{Binding SelectedScenario}" DisplayMemberPath="Title" />
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0" Text="{Binding SelectedScenario.Description}" />
+                                    <Button Content="Simuler la semaine" Margin="0,12,0,0" HorizontalAlignment="Left"
+                                            Style="{DynamicResource AccentButtonStyle}" Command="{Binding RunDemoCommand}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- ============================================================ ANALYSE -->
+            <TabItem Header="Analyse">
+                <Grid DataContext="{Binding Carnet}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Margin="0,0,12,0">
+                        <Border Margin="0,0,0,12" Padding="12" CornerRadius="6" BorderThickness="1"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}"
+                                Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}">
+                            <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding StatusMessage}" />
+                        </Border>
+                    </StackPanel>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+                        <StackPanel>
+
+                            <!-- Verdict -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource CardTitle}">
+                                        <Run Text="Analyse du carnet « " /><Run Text="{Binding Selected.Title, Mode=OneWay}" /><Run Text=" »" />
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding Analysis.Headline}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
+                                               Foreground="{Binding Analysis.Level, Converter={StaticResource StatusBrush}}" />
+                                    <TextBlock TextWrapping="Wrap" Margin="0,6,0,0"
+                                               Text="Ce sont des hypothèses tirées de vos mesures, pas un diagnostic certain. Elles sont classées de la plus probable à la moins probable, avec ce qui permet de les confirmer." />
+                                    <WrapPanel Margin="0,14,0,0">
+                                        <Button Content="Copier l'analyse" Margin="0,0,8,8" Command="{Binding CopyAnalysisCommand}" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Mesures -->
+                            <Border Style="{StaticResource Card}" Visibility="{Binding Analysis.Observations.Count, Converter={StaticResource CountToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Ce que disent les mesures" />
+                                    <ItemsControl ItemsSource="{Binding Analysis.Observations}" ItemTemplate="{StaticResource BulletTemplate}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Hypothèses -->
+                            <ItemsControl ItemsSource="{Binding Analysis.Hypotheses}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type electrical:Hypothesis}">
+                                        <Border Style="{StaticResource Card}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Rectangle Width="4" RadiusX="2" RadiusY="2" Margin="0,2,14,2"
+                                                           Fill="{Binding Level, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding ConfidenceText}" FontWeight="SemiBold" Margin="0,2,0,0"
+                                                               Foreground="{Binding Level, Converter={StaticResource StatusBrush}}"
+                                                               Visibility="{Binding HasConfidence, Converter={StaticResource BoolToVisibility}}" />
+                                                    <StackPanel Visibility="{Binding Observations.Count, Converter={StaticResource CountToVisibility}}">
+                                                        <TextBlock Style="{StaticResource SubTitle}" Text="Ce qui l'indique" />
+                                                        <ItemsControl ItemsSource="{Binding Observations}" ItemTemplate="{StaticResource BulletTemplate}" />
+                                                    </StackPanel>
+                                                    <StackPanel Visibility="{Binding Causes.Count, Converter={StaticResource CountToVisibility}}">
+                                                        <TextBlock Style="{StaticResource SubTitle}" Text="Causes possibles" />
+                                                        <ItemsControl ItemsSource="{Binding Causes}" ItemTemplate="{StaticResource BulletTemplate}" />
+                                                    </StackPanel>
+                                                    <StackPanel Visibility="{Binding Checks.Count, Converter={StaticResource CountToVisibility}}">
+                                                        <TextBlock Style="{StaticResource SubTitle}" Text="À vérifier" />
+                                                        <ItemsControl ItemsSource="{Binding Checks}" ItemTemplate="{StaticResource BulletTemplate}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Immobilisations -->
+                            <Border Style="{StaticResource Card}" Visibility="{Binding HasPeriods, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Baisse de tension par immobilisation" />
+                                    <ItemsControl ItemsSource="{Binding Periods}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type electrical:RestPeriod}">
+                                                <Border BorderThickness="0,0,0,1" Padding="0,8"
+                                                        BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="22" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
+                                                                   VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,5,0,0"
+                                                                   Fill="{Binding Level, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
+                                                        <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                                            <TextBlock TextWrapping="Wrap" FontWeight="SemiBold">
+                                                                <Run Text="Depuis le " /><Run Text="{Binding SinceText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding VoltsText, Mode=OneWay}" />
+                                                            </TextBlock>
+                                                            <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0">
+                                                                <Run Text="Mesures sur " /><Run Text="{Binding DaysText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding PerDayText, Mode=OneWay}" />
+                                                            </TextBlock>
+                                                            <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0" Text="{Binding Conditions}"
+                                                                       Visibility="{Binding Conditions.Length, Converter={StaticResource CountToVisibility}}" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="2" Text="{Binding RateText}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0"
+                                                                   Foreground="{Binding Level, Converter={StaticResource StatusBrush}}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Précautions -->
+                            <Border Style="{StaticResource Card}" Visibility="{Binding Analysis.Warnings.Count, Converter={StaticResource CountToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Mesures à prendre avec précaution" />
+                                    <ItemsControl ItemsSource="{Binding Analysis.Warnings}" ItemTemplate="{StaticResource BulletTemplate}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Prochaines étapes -->
+                            <Border Style="{StaticResource Card}" Visibility="{Binding Analysis.NextSteps.Count, Converter={StaticResource CountToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Pour aller plus loin" />
+                                    <ItemsControl ItemsSource="{Binding Analysis.NextSteps}" ItemTemplate="{StaticResource BulletTemplate}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Limites -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Limites" />
+                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding LimitsText}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- ============================================================ RECHERCHE DE FUITE -->
+            <TabItem Header="Recherche de fuite">
+                <Grid DataContext="{Binding Guide}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Margin="0,0,12,0">
+                        <Border Margin="0,0,0,12" Padding="12" CornerRadius="6" BorderThickness="1"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}"
+                                Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}">
+                            <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding StatusMessage}" />
+                        </Border>
+                        <Border Margin="0,0,0,12" Padding="12" CornerRadius="6" BorderThickness="1"
+                                BorderBrush="{StaticResource DangerBrush}"
+                                Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                                Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVisibility}}">
+                            <TextBlock TextWrapping="Wrap" Text="{Binding ErrorMessage}" />
+                        </Border>
+                    </StackPanel>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+                        <StackPanel>
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="Votre batterie se vide à l'arrêt ?" />
+                                    <TextBlock TextWrapping="Wrap"
+                                               Text="Suivez les étapes dans l'ordre : les premières ne demandent aucun outil, et la cause est souvent un équipement resté branché ou ajouté. Ce que vous cochez est retenu dans le carnet sélectionné." />
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0">
+                                        <Run Text="Carnet : " /><Run Text="{Binding VehicleTitle, Mode=OneWay}" FontWeight="SemiBold" />
+                                    </TextBlock>
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
+                                               Text="CheckCar ne peut pas mesurer un courant : l'adaptateur OBD ne lit qu'une tension. Le courant voiture fermée se mesure au multimètre (étape 5)." />
+                                </StackPanel>
+                            </Border>
+
+                            <ItemsControl ItemsSource="{Binding Steps}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:GuideStepViewModel}">
+                                        <Border Style="{StaticResource Card}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding Intro}" TextWrapping="Wrap" Margin="0,6,0,0" />
+
+                                                <ItemsControl ItemsSource="{Binding Items}" Margin="0,8,0,0">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate DataType="{x:Type vm:GuideItemViewModel}">
+                                                            <StackPanel Margin="0,4,0,4">
+                                                                <CheckBox IsChecked="{Binding IsChecked}">
+                                                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                                                </CheckBox>
+                                                                <TextBlock Style="{StaticResource Muted}" Margin="28,0,0,0" Text="{Binding Help}"
+                                                                           Visibility="{Binding HasHelp, Converter={StaticResource BoolToVisibility}}" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+
+                                                <!-- Étape 2 : équipements ajoutés -->
+                                                <StackPanel Visibility="{Binding IsAccessoriesStep, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBlock Style="{StaticResource SubTitle}" Text="Cochez ce qui est installé sur la voiture" />
+                                                    <ItemsControl DataContext="{Binding DataContext.Guide, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                  ItemsSource="{Binding Accessories}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <WrapPanel />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate DataType="{x:Type vm:AccessoryViewModel}">
+                                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" MinWidth="260" Margin="0,0,12,4" />
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0"
+                                                                DataContext="{Binding DataContext.Guide, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                                        <TextBox Width="280" Text="{Binding NewAccessoryText, UpdateSourceTrigger=PropertyChanged}" />
+                                                        <Button Content="Ajouter un autre équipement" Margin="8,0,0,0" Command="{Binding AddAccessoryCommand}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+
+                                                <!-- Étape 4 : codes défaut -->
+                                                <StackPanel Visibility="{Binding IsCodesStep, Converter={StaticResource BoolToVisibility}}" Margin="0,8,0,0">
+                                                    <StackPanel DataContext="{Binding DataContext.Guide, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                                        <Button Content="Lire les codes de tous les calculateurs" HorizontalAlignment="Left"
+                                                                Command="{Binding ShowEcusCommand}" />
+                                                        <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
+                                                                   Text="Nécessite l'adaptateur connecté."
+                                                                   Visibility="{Binding IsConnected, Converter={StaticResource InverseBoolToVisibility}}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+
+                                                <!-- Étape 5 : mesure du courant -->
+                                                <StackPanel Visibility="{Binding IsCurrentStep, Converter={StaticResource BoolToVisibility}}">
+                                                    <StackPanel DataContext="{Binding DataContext.Guide, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                                        <TextBlock Style="{StaticResource SubTitle}" Text="Méthode au multimètre" />
+                                                        <ItemsControl ItemsSource="{Binding Procedure}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="{Binding ClampNote}" />
+
+                                                        <TextBlock Style="{StaticResource SubTitle}" Text="Noter une mesure" />
+                                                        <WrapPanel>
+                                                            <StackPanel Width="150" Margin="0,0,12,0">
+                                                                <TextBlock Style="{StaticResource FieldLabel}" Text="Valeur lue" />
+                                                                <TextBox Text="{Binding CurrentText, UpdateSourceTrigger=PropertyChanged}" FontSize="16" />
+                                                            </StackPanel>
+                                                            <StackPanel Width="330" Margin="0,0,12,0">
+                                                                <TextBlock Style="{StaticResource FieldLabel}" Text="Unité affichée" />
+                                                                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Units}" DisplayMemberPath="Label"
+                                                                          SelectedValuePath="Value" SelectedValue="{Binding CurrentInAmps}" />
+                                                            </StackPanel>
+                                                            <StackPanel Width="290" Margin="0,0,12,0">
+                                                                <TextBlock Style="{StaticResource FieldLabel}" Text="Appareil" />
+                                                                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Methods}" DisplayMemberPath="Label"
+                                                                          SelectedValuePath="Value" SelectedValue="{Binding CurrentMethod}" />
+                                                            </StackPanel>
+                                                            <StackPanel Width="230" Margin="0,0,12,0">
+                                                                <TextBlock Style="{StaticResource FieldLabel}" Text="Minutes après la fermeture" />
+                                                                <TextBox Text="{Binding MinutesText, UpdateSourceTrigger=PropertyChanged}" />
+                                                            </StackPanel>
+                                                            <StackPanel Width="330" Margin="0,0,12,0">
+                                                                <TextBlock Style="{StaticResource FieldLabel}" Text="Remarque (fusible retiré, équipement…)" />
+                                                                <TextBox Text="{Binding CurrentNote, UpdateSourceTrigger=PropertyChanged}" />
+                                                            </StackPanel>
+                                                        </WrapPanel>
+                                                        <Button Content="Ajouter la mesure" Margin="0,12,0,0" HorizontalAlignment="Left"
+                                                                Style="{DynamicResource AccentButtonStyle}" Command="{Binding AddCurrentCommand}" />
+
+                                                        <ItemsControl ItemsSource="{Binding Currents}" Margin="0,10,0,0"
+                                                                      Visibility="{Binding HasCurrents, Converter={StaticResource BoolToVisibility}}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate DataType="{x:Type vm:CurrentRow}">
+                                                                    <Border BorderThickness="0,1,0,0" Padding="0,8"
+                                                                            BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                                                        <Grid>
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="22" />
+                                                                                <ColumnDefinition Width="90" />
+                                                                                <ColumnDefinition Width="*" />
+                                                                                <ColumnDefinition Width="Auto" />
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
+                                                                                       VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,5,0,0"
+                                                                                       Fill="{Binding Level, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
+                                                                            <TextBlock Grid.Column="1" Text="{Binding ValueText}" FontWeight="SemiBold" FontSize="15" />
+                                                                            <StackPanel Grid.Column="2" Margin="0,0,12,0">
+                                                                                <TextBlock Text="{Binding WhenText}" />
+                                                                                <TextBlock Style="{StaticResource Muted}" Text="{Binding Details}" Margin="0,2,0,0" />
+                                                                            </StackPanel>
+                                                                            <Button Grid.Column="3" Content="Supprimer" Style="{StaticResource DeleteButton}"
+                                                                                    Command="{Binding DataContext.DeleteCurrentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                                    CommandParameter="{Binding}" />
+                                                                        </Grid>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </StackPanel>
+
+                                                <ItemsControl ItemsSource="{Binding Notes}" Margin="0,8,0,0" ItemTemplate="{StaticResource BulletTemplate}"
+                                                              Visibility="{Binding HasNotes, Converter={StaticResource BoolToVisibility}}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+        </TabControl>
     </Grid>
 </UserControl>
