@@ -29,51 +29,74 @@
             <StackPanel>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="Type de contrôle" Margin="0,0,0,4" />
-                        <RadioButton Content="Check-up complet" GroupName="Mode"
-                                     IsChecked="{Binding PurchaseMode, Converter={StaticResource InverseBool}}"
-                                     IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
-                        <RadioButton GroupName="Mode" Margin="0,2,0,0"
-                                     IsChecked="{Binding PurchaseMode}"
-                                     IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}"
-                                     ToolTip="Cherche les signes de triche : kilométrage incohérent, calculateurs venant d'une autre voiture, codes effacés juste avant la vente">
-                            <TextBlock Text="Contrôle avant achat d'occasion" TextWrapping="Wrap" />
-                        </RadioButton>
+                        <!-- Action principale immédiatement visible sans défiler -->
+                        <Button Content="{Binding RunLabel}" HorizontalAlignment="Stretch" Padding="0,10" FontSize="15"
+                                Style="{DynamicResource AccentButtonStyle}" Command="{Binding RunCommand}"
+                                ToolTip="Lit la batterie, les codes défaut, les autotests, les mesures moteur et les autres calculateurs, puis rédige le bilan" />
+                        <Button Content="Annuler" Margin="0,8,0,0" HorizontalAlignment="Stretch"
+                                Command="{Binding CancelCommand}"
+                                Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
+                        <ProgressBar IsIndeterminate="True" Height="4" Margin="0,10,0,0"
+                                     Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
 
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="Informations" Margin="0,16,0,2" />
-                        <TextBlock Style="{StaticResource Muted}"
-                                   Text="Facultatives : elles apparaissent sur le rapport et aident à retrouver le véhicule dans l'historique." />
+                        <!-- Mode de contrôle compact -->
+                        <StackPanel Margin="0,14,0,0">
+                            <RadioButton Content="Check-up complet" GroupName="Mode"
+                                         IsChecked="{Binding PurchaseMode, Converter={StaticResource InverseBool}}"
+                                         IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+                            <RadioButton GroupName="Mode" Margin="0,4,0,0"
+                                         IsChecked="{Binding PurchaseMode}"
+                                         IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}"
+                                         ToolTip="Cherche les signes de triche : kilométrage incohérent, calculateurs venant d'une autre voiture, codes effacés juste avant la vente">
+                                <TextBlock Text="Contrôle avant achat d'occasion" TextWrapping="Wrap" />
+                            </RadioButton>
+                        </StackPanel>
 
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Immatriculation" />
-                        <TextBox Text="{Binding Plate, UpdateSourceTrigger=PropertyChanged}" CharacterCasing="Upper"
-                                 MaxLength="20" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
-
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding OdometerLabel}" TextWrapping="Wrap" />
-                        <TextBox Text="{Binding OdometerText, UpdateSourceTrigger=PropertyChanged}" MaxLength="10"
-                                 IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
-                        <TextBlock Text="{Binding OdometerError}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
-                                   Foreground="{StaticResource DangerTextBrush}"
-                                   Visibility="{Binding OdometerError, Converter={StaticResource NullToVisibility}}" />
-
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Remarques" />
-                        <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" MaxLength="500"
-                                 AcceptsReturn="True" TextWrapping="Wrap" Height="72"
-                                 VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
-                                 IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
-
-                        <CheckBox Margin="0,14,0,0"
+                        <CheckBox Margin="0,12,0,0"
                                   IsChecked="{Binding ScanAllEcus}"
                                   IsEnabled="{Binding CanChooseScan}"
                                   ToolTip="Ajoute au bilan les codes défaut de l'ABS, des airbags, du boîtier habitacle, du tableau de bord… (véhicules CAN, quelques secondes de plus)">
                             <TextBlock Text="Lire aussi les autres calculateurs (ABS, airbags…)" TextWrapping="Wrap" />
                         </CheckBox>
 
-                        <Button Content="{Binding RunLabel}" Margin="0,12,0,0" HorizontalAlignment="Stretch" Padding="0,8"
-                                Style="{DynamicResource AccentButtonStyle}" Command="{Binding RunCommand}"
-                                ToolTip="Lit la batterie, les codes défaut, les autotests, les mesures moteur et les autres calculateurs, puis rédige le bilan" />
-                        <Button Content="Annuler" Margin="0,8,0,0" HorizontalAlignment="Stretch"
-                                Command="{Binding CancelCommand}"
-                                Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
+                        <!-- Kilométrage mis en avant en mode Contrôle avant achat -->
+                        <StackPanel Margin="0,4,0,0"
+                                    Visibility="{Binding PurchaseMode, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding OdometerLabel}" TextWrapping="Wrap" />
+                            <TextBox Text="{Binding OdometerText, UpdateSourceTrigger=PropertyChanged}" MaxLength="10"
+                                     IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+                            <TextBlock Text="{Binding OdometerError}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
+                                       Foreground="{StaticResource DangerTextBrush}"
+                                       Visibility="{Binding OdometerError, Converter={StaticResource NullToVisibility}}" />
+                        </StackPanel>
+
+                        <!-- Infos facultatives repliées par défaut -->
+                        <Expander Header="Infos pour le rapport (facultatif)" Margin="0,12,0,0"
+                                  Background="Transparent" BorderThickness="0" Padding="0">
+                            <StackPanel Margin="0,6,0,0">
+                                <TextBlock Style="{StaticResource Muted}"
+                                           Text="Apparaissent sur le rapport et aident à retrouver le véhicule dans l'historique." />
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Immatriculation" />
+                                <TextBox Text="{Binding Plate, UpdateSourceTrigger=PropertyChanged}" CharacterCasing="Upper"
+                                         MaxLength="20" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+
+                                <StackPanel Visibility="{Binding PurchaseMode, Converter={StaticResource InverseBoolToVisibility}}">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding OdometerLabel}" TextWrapping="Wrap" />
+                                    <TextBox Text="{Binding OdometerText, UpdateSourceTrigger=PropertyChanged}" MaxLength="10"
+                                             IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+                                    <TextBlock Text="{Binding OdometerError}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
+                                               Foreground="{StaticResource DangerTextBrush}"
+                                               Visibility="{Binding OdometerError, Converter={StaticResource NullToVisibility}}" />
+                                </StackPanel>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Remarques" />
+                                <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" MaxLength="500"
+                                         AcceptsReturn="True" TextWrapping="Wrap" Height="72"
+                                         VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                                         IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+                            </StackPanel>
+                        </Expander>
                     </StackPanel>
                 </Border>
 
@@ -133,8 +156,6 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <ProgressBar IsIndeterminate="True" Height="4" Margin="0,10,0,0"
-                                     Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -167,28 +188,35 @@
 
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                 <Grid>
-                    <!-- Avant le premier check-up : ce qui va se passer -->
+                    <!-- Avant le premier check-up : résumé court + détail repliable -->
                     <Border Style="{StaticResource Card}" VerticalAlignment="Top"
                             Visibility="{Binding HasStarted, Converter={StaticResource InverseBoolToVisibility}}">
                         <StackPanel>
-                            <TextBlock Style="{StaticResource SectionTitle}" Text="Ce que fait le check-up" />
-                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
-                                       Text="•  Mesure la tension de la batterie (et la charge de l'alternateur moteur tournant)." />
-                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
-                                       Text="•  Lit les codes défaut de tous les calculateurs OBD : confirmés, en attente et permanents." />
-                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
-                                       Text="•  Vérifie les autotests antipollution, les données figées et les résultats détaillés (mode 06)." />
-                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
-                                       Text="•  Si la case est cochée, lit aussi les codes des autres calculateurs : ABS, airbags, habitacle, tableau de bord… (véhicules CAN)." />
-                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
-                                       Text="•  Relève les principales mesures moteur pendant quelques secondes." />
-                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
-                                       Text="•  En « Contrôle avant achat » : compare aussi le numéro de châssis enregistré dans chaque calculateur et le kilométrage du calculateur moteur avec celui du compteur, et cherche un effacement récent des codes. Saisissez le kilométrage affiché au compteur." />
-                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,12"
-                                       Text="•  Rédige un bilan simple, l'enregistre dans l'historique et permet de l'exporter en PDF." />
-                            <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="Conseil" />
-                            <TextBlock Style="{StaticResource CardDetail}"
-                                       Text="Faites-le moteur chaud et au ralenti : les mesures sont plus représentatives. Le check-up ne modifie rien dans le véhicule et dure de 15 secondes à une minute selon le véhicule." />
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="Bilan complet en un clic" />
+                            <TextBlock TextWrapping="Wrap"
+                                       Text="CheckCar contrôle la batterie, les codes défaut et les mesures du moteur, puis enregistre le bilan dans l'historique (exportable en PDF)." />
+                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,8,0,0"
+                                       Text="Conseil : faites-le moteur chaud au ralenti (15 s à 1 min). Rien n'est modifié dans la voiture." />
+
+                            <Expander Header="Ce que vérifie le check-up" Margin="0,12,0,0"
+                                      Background="Transparent" BorderThickness="0" Padding="0">
+                                <StackPanel Margin="0,8,0,0">
+                                    <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
+                                               Text="•  Mesure la tension de la batterie (et la charge de l'alternateur moteur tournant)." />
+                                    <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
+                                               Text="•  Lit les codes défaut de tous les calculateurs OBD : confirmés, en attente et permanents." />
+                                    <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
+                                               Text="•  Vérifie les autotests antipollution, les données figées et les résultats détaillés (mode 06)." />
+                                    <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
+                                               Text="•  Si la case est cochée, lit aussi les codes des autres calculateurs : ABS, airbags, habitacle, tableau de bord… (véhicules CAN)." />
+                                    <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
+                                               Text="•  Relève les principales mesures moteur pendant quelques secondes." />
+                                    <TextBlock Style="{StaticResource CardDetail}" Margin="0,0,0,6"
+                                               Text="•  En « Contrôle avant achat » : compare aussi le numéro de châssis enregistré dans chaque calculateur et le kilométrage du calculateur moteur avec celui du compteur, et cherche un effacement récent des codes." />
+                                    <TextBlock Style="{StaticResource CardDetail}" Margin="0"
+                                               Text="•  Rédige un bilan simple, l'enregistre dans l'historique et permet de l'exporter en PDF." />
+                                </StackPanel>
+                            </Expander>
                         </StackPanel>
                     </Border>
 

@@ -40,7 +40,7 @@
             <Button Content="Fermer" Margin="0,0,0,8" IsCancel="True" Click="OnClose" />
         </WrapPanel>
 
-        <Expander Header="Comment publier une nouvelle version ?" Margin="0,8,0,0">
+        <Expander Header="Pour le développeur : publier une version" Margin="0,8,0,0">
             <StackPanel Margin="12,4,12,8">
                 <TextBlock TextWrapping="Wrap"
                            Text="1. Changez le numéro de version dans Directory.Build.props puis lancez installer\build-installer.ps1." />

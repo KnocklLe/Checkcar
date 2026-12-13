@@ -8,6 +8,12 @@ Windows application (C# / .NET 10 / WPF) that connects to an **ELM327** adapter 
 
 The latest version is on the [Releases](https://github.com/KnocklLe/Checkcar/releases/latest) page: download **CheckCarApp-win-Setup.exe** and double-click it (Windows 10 or 11, 64-bit; nothing else to install). No car at hand? Pick **Simulateur (démo sans voiture)** (simulator, demo without a car) on the connection page.
 
+## Getting started
+
+- **Connection**: the first time, pick the adapter (USB/Bluetooth, WiFi or simulator); **Détecter l'adaptateur** tries every COM port. After that, CheckCar remembers the adapter that worked and offers **⚡ Reconnecter** in one click (`%LOCALAPPDATA%\CheckCar\connexion.json`; it never connects by itself at startup).
+- **Home**: right after connecting, the car's state at a glance (check-engine light, battery, last check-up) and four big actions: run a check-up, read trouble codes, live data, battery.
+- **Menu**: Accueil, Check-up, Codes défaut, Batterie, Données en direct, Historique; *Trajets*, *Tous les calculateurs* and *Tests antipollution* sit under **Outils avancés**. Long explanations are in folding panels.
+
 ## Run from source
 
 ```powershell
@@ -144,3 +150,5 @@ dotnet test CheckCar.slnx
 - [x] **Phase 9**: guided battery, starting and alternator test (`src/CheckCar.Core/Electrical`)
 - [x] **Phase 10**: battery log (multimeter or adapter), parked-drain analysis with ranked hypotheses, guided drain search, six simulator scenarios
 - [x] **Phase 11**: automatic trip analysis (with demo trips), cross diagnosis of trouble codes, diesel module (DPF, boost, EGR), follow-up after repair and "good condition" reference (`src/CheckCar.Core/Live/TripAnalyzer.cs`, `src/CheckCar.Core/Checkup`)
+
+- [x] **Phase 12**: simpler interface: home page, short menu with advanced tools, one-click reconnection, lighter pages (folding panels), text readable in dark mode

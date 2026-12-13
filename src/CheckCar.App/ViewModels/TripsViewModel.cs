@@ -6,6 +6,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Threading;
 using CheckCar.App.Controls;
+using CheckCar.App.Services;
 using CheckCar.Core.Checkup;
 using CheckCar.Core.Live;
 using CheckCar.Transport.Simulation;
@@ -322,14 +323,16 @@ public sealed partial class TripsViewModel : ObservableObject
     {
         if (Selected is not { } row)
             return;
-        if (!_confirm($"Supprimer le trajet du {row.DateText} ?\n\nLe fichier sera définitivement effacé.", "Supprimer le trajet"))
+        if (!_confirm($"Supprimer le trajet du {row.DateText} ?\n\nLe fichier sera mis à la Corbeille.", "Supprimer le trajet"))
             return;
 
         try
         {
-            _store.Delete(row.File.Path);
+            if (File.Exists(row.File.Path))
+                RecycleBin.Send(row.File.Path);
             Selected = null;
             Reload();
+            Message = "Trajet placé dans la Corbeille.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

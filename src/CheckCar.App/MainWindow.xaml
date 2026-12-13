@@ -13,6 +13,9 @@
 
     <Window.Resources>
         <!-- Chaque page est affichée à partir de son ViewModel -->
+        <DataTemplate DataType="{x:Type vm:HomeViewModel}">
+            <views:HomeView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:ConnectionViewModel}">
             <views:ConnectionView />
         </DataTemplate>
@@ -58,76 +61,95 @@
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 BorderThickness="0,0,1,0">
             <DockPanel Margin="12,20,12,16">
-                <StackPanel DockPanel.Dock="Top" Margin="8,0,0,24">
+                <StackPanel DockPanel.Dock="Top" Margin="8,0,0,18">
                     <TextBlock Text="CheckCar" FontSize="24" FontWeight="Bold" />
                     <TextBlock Text="Diagnostic OBD-II" FontSize="13"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
 
-                <StackPanel DockPanel.Dock="Bottom" Margin="8,0">
-                    <TextBlock FontSize="12" Margin="0,0,0,8" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Text" Value="○  Aucun véhicule connecté" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Session.IsConnected}" Value="True">
-                                        <Setter Property="Text" Value="●  Véhicule connecté" />
-                                        <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <TextBlock FontSize="12" Margin="0,0,0,8" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                               Text="{Binding Session.BusyWith, StringFormat='⏳  {0}…'}"
-                               Visibility="{Binding Session.BusyWith, Converter={StaticResource NullToVisibility}}" />
-                    <TextBlock FontSize="11" Text="{Binding VersionText, Mode=OneTime}"
-                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                    <TextBlock FontSize="11" Margin="0,2,0,0">
-                        <Hyperlink Command="{Binding Updates.OpenSettingsCommand}">Mises à jour…</Hyperlink>
-                    </TextBlock>
-                </StackPanel>
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Border BorderThickness="0,1,0,0"
+                            BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                            Margin="0,8,0,6" />
 
-                <StackPanel>
-                    <RadioButton Style="{StaticResource NavItem}" Content="🔌  Connexion"
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="MainNav" Content="🔌  Connexion"
                                  ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
                                  IsEnabled="{Binding Nav[Connection]}"
                                  IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Connection}" />
-                    <RadioButton Style="{StaticResource NavItem}" Content="⚠️  Codes défaut"
-                                 ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
-                                 IsEnabled="{Binding Nav[Dtc]}"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Dtc}" />
-                    <RadioButton Style="{StaticResource NavItem}" Content="🧩  Tous les calculateurs"
-                                 ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
-                                 IsEnabled="{Binding Nav[Ecus]}"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Ecus}" />
-                    <RadioButton Style="{StaticResource NavItem}" Content="📈  Données en direct"
-                                 ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
-                                 IsEnabled="{Binding Nav[Live]}"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Live}" />
-                    <RadioButton Style="{StaticResource NavItem}" Content="✅  Tests antipollution"
-                                 ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
-                                 IsEnabled="{Binding Nav[Emissions]}"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Emissions}" />
-                    <RadioButton Style="{StaticResource NavItem}" Content="🔋  Batterie et charge"
-                                 ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
-                                 IsEnabled="{Binding Nav[Electrical]}"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Electrical}" />
-                    <RadioButton Style="{StaticResource NavItem}" Content="📄  Check-up et rapport"
-                                 ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
-                                 IsEnabled="{Binding Nav[Checkup]}"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Checkup}" />
-                    <RadioButton Style="{StaticResource NavItem}" Content="🛣️  Trajets"
-                                 ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
-                                 IsEnabled="{Binding Nav[Trips]}"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Trips}" />
-                    <RadioButton Style="{StaticResource NavItem}" Content="🗂️  Historique"
-                                 ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
-                                 IsEnabled="{Binding Nav[History]}"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=History}" />
+
+                    <StackPanel Margin="8,8,8,0">
+                        <TextBlock FontSize="12" Margin="0,0,0,8" TextWrapping="Wrap"
+                                   Text="○  Aucun véhicule connecté"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Visibility="{Binding Session.IsConnected, Converter={StaticResource InverseBoolToVisibility}}" />
+                        <TextBlock FontSize="12" Margin="0,0,0,2" TextWrapping="Wrap"
+                                   Text="{Binding ConnectedSummary, StringFormat='●  {0}'}"
+                                   Foreground="{StaticResource OkTextBrush}"
+                                   Visibility="{Binding Session.IsConnected, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock FontSize="12" Margin="0,0,0,8"
+                                   Visibility="{Binding Session.IsConnected, Converter={StaticResource BoolToVisibility}}">
+                            <Hyperlink Command="{Binding DisconnectCommand}">Se déconnecter</Hyperlink>
+                        </TextBlock>
+                        <TextBlock FontSize="12" Margin="0,0,0,8" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="{Binding Session.BusyWith, StringFormat='⏳  {0}…'}"
+                                   Visibility="{Binding Session.BusyWith, Converter={StaticResource NullToVisibility}}" />
+                        <TextBlock FontSize="11" Text="{Binding VersionText, Mode=OneTime}"
+                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                        <TextBlock FontSize="11" Margin="0,2,0,0">
+                            <Hyperlink Command="{Binding Updates.OpenSettingsCommand}">Mises à jour…</Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
                 </StackPanel>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="MainNav" Content="🏠  Accueil"
+                                     ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
+                                     IsEnabled="{Binding Nav[Home]}"
+                                     IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Home}" />
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="MainNav" Content="📋  Check-up"
+                                     ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
+                                     IsEnabled="{Binding Nav[Checkup]}"
+                                     IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Checkup}" />
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="MainNav" Content="⚠️  Codes défaut"
+                                     ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
+                                     IsEnabled="{Binding Nav[Dtc]}"
+                                     IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Dtc}" />
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="MainNav" Content="🔋  Batterie"
+                                     ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
+                                     IsEnabled="{Binding Nav[Electrical]}"
+                                     IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Electrical}" />
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="MainNav" Content="📈  Données en direct"
+                                     ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
+                                     IsEnabled="{Binding Nav[Live]}"
+                                     IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Live}" />
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="MainNav" Content="🗂️  Historique"
+                                     ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
+                                     IsEnabled="{Binding Nav[History]}"
+                                     IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=History}" />
+
+                        <Expander Header="Outils avancés"
+                                  IsExpanded="{Binding IsAdvancedMenuExpanded, Mode=TwoWay}"
+                                  Margin="0,8,0,0" Padding="0,4,0,0"
+                                  Background="Transparent" BorderThickness="0">
+                            <StackPanel>
+                                <RadioButton Style="{StaticResource NavItem}" GroupName="MainNav" Content="🛣️  Trajets"
+                                             ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
+                                             IsEnabled="{Binding Nav[Trips]}"
+                                             IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Trips}" />
+                                <RadioButton Style="{StaticResource NavItem}" GroupName="MainNav" Content="🧩  Tous les calculateurs"
+                                             ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
+                                             IsEnabled="{Binding Nav[Ecus]}"
+                                             IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Ecus}" />
+                                <RadioButton Style="{StaticResource NavItem}" GroupName="MainNav" Content="✅  Tests antipollution"
+                                             ToolTip="{Binding NavHint}" ToolTipService.ShowOnDisabled="True"
+                                             IsEnabled="{Binding Nav[Emissions]}"
+                                             IsChecked="{Binding CurrentPage, Converter={StaticResource EnumMatch}, ConverterParameter=Emissions}" />
+                            </StackPanel>
+                        </Expander>
+                    </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </Border>
 

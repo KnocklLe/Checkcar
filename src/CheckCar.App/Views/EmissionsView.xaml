@@ -204,7 +204,7 @@
 
                             <TextBlock Style="{StaticResource CardDetail}" Margin="0,4,0,0"
                                        Visibility="{Binding HasFreezeFrame, Converter={StaticResource BoolToVisibility}}"
-                                       Text="Ces valeurs ont été enregistrées au moment où le défaut est apparu : elles montrent dans quelles conditions il s'est produit (moteur froid, en charge, au ralenti…)." />
+                                       Text="Conditions moteur enregistrées au moment où le défaut est apparu." />
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -218,7 +218,12 @@
                         <TextBlock Text="{Binding Mode06Message}" TextWrapping="Wrap"
                                    Visibility="{Binding Mode06Message, Converter={StaticResource NullToVisibility}}" />
                         <TextBlock Style="{StaticResource CardDetail}"
-                                   Text="Pour chaque autotest, la valeur mesurée par le calculateur et la plage qu'elle doit respecter. Une valeur proche d'une limite signale une pièce qui faiblit, avant même que le voyant ne s'allume." />
+                                   Text="Valeurs mesurées par le calculateur et plages autorisées." />
+                        <Expander Header="À quoi servent ces résultats ?" Margin="0,6,0,0"
+                                  Background="Transparent" BorderThickness="0" Padding="0">
+                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,4,0,0"
+                                       Text="Pour chaque autotest, le calculateur compare sa mesure à une plage autorisée. Une valeur proche d'une limite peut signaler une pièce qui faiblit, avant même que le voyant moteur ne s'allume." />
+                        </Expander>
 
                         <Expander Margin="0,12,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                   IsExpanded="{Binding Mode06Expanded}"

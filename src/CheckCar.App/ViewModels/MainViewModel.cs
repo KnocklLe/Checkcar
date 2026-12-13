@@ -1,6 +1,8 @@
 ﻿using System.ComponentModel;
+using System.Globalization;
 using CheckCar.App.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CheckCar.App.ViewModels;
 
@@ -15,15 +17,29 @@ public enum AppPage
     Checkup,
     Trips,
     History,
+    Home,
 }
 
 /// <summary>Fenêtre principale : menu latéral et page affichée.</summary>
 public sealed partial class MainViewModel : ObservableObject
 {
+    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+
     public MainViewModel()
     {
         Nav = new NavAvailability(this);
+        Home.NavigateRequested += page =>
+        {
+            if (CanOpen(page))
+                CurrentPage = page;
+        };
         Connection.ShowDtcRequested += () => CurrentPage = AppPage.Dtc;
+        Connection.DisconnectCommand.CanExecuteChanged += (_, _) => DisconnectCommand.NotifyCanExecuteChanged();
+        Dtc.ShowEcusRequested += () =>
+        {
+            if (CanOpen(AppPage.Ecus))
+                CurrentPage = AppPage.Ecus;
+        };
         Live.ShowTripsRequested += () => CurrentPage = AppPage.Trips;
         Electrical.Guide.ShowEcusRequested += () =>
         {
@@ -41,6 +57,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Version affichée en bas du menu (celle de l'application installée).</summary>
     public string VersionText { get; } =
         "Version " + (typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "?");
+
+    public HomeViewModel Home { get; } = new();
 
     public ConnectionViewModel Connection { get; } = new();
 
@@ -66,8 +84,13 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CurrentViewModel))]
     private AppPage _currentPage = AppPage.Connection;
 
+    /// <summary>Volet « Outils avancés » du menu latéral (s'ouvre tout seul si une de ces pages est affichée).</summary>
+    [ObservableProperty]
+    private bool _isAdvancedMenuExpanded;
+
     public object CurrentViewModel => CurrentPage switch
     {
+        AppPage.Home => Home,
         AppPage.Dtc => Dtc,
         AppPage.Ecus => Ecus,
         AppPage.Live => Live,
@@ -78,6 +101,37 @@ public sealed partial class MainViewModel : ObservableObject
         AppPage.Trips => Trips,
         _ => Connection,
     };
+
+    /// <summary>Résumé court affiché en bas du menu quand un véhicule est connecté (« Volkswagen · 12,4 V ») ; null sinon.</summary>
+    public string? ConnectedSummary
+    {
+        get
+        {
+            if (!Session.IsConnected)
+                return null;
+
+            var info = Session.Info;
+            var manufacturer = info?.Vin?.Manufacturer;
+            var voltage = info?.BatteryVoltage is { } v ? v.ToString("0.0", Fr) + " V" : null;
+            return (manufacturer, voltage) switch
+            {
+                ({ Length: > 0 } m, { } u) => $"{m} · {u}",
+                ({ Length: > 0 } m, null) => m,
+                (_, { } u) => $"Véhicule · {u}",
+                _ => "Véhicule connecté",
+            };
+        }
+    }
+
+    private bool CanDisconnect() => !Session.IsBusy && Connection.DisconnectCommand.CanExecute(null);
+
+    /// <summary>Déconnexion rapide depuis le bas du menu (délègue à ConnectionViewModel).</summary>
+    [RelayCommand(CanExecute = nameof(CanDisconnect))]
+    private async Task DisconnectAsync()
+    {
+        if (Connection.DisconnectCommand.CanExecute(null))
+            await Connection.DisconnectCommand.ExecuteAsync(null);
+    }
 
     /// <summary>
     /// Une page est accessible si le véhicule est connecté (sauf Connexion, Trajets, Historique et Batterie : le carnet batterie se remplit aussi au multimètre), et jamais pendant
@@ -101,13 +155,18 @@ public sealed partial class MainViewModel : ObservableObject
     {
         Nav.Refresh();
 
+        if (newValue is AppPage.Trips or AppPage.Ecus or AppPage.Emissions)
+            IsAdvancedMenuExpanded = true;
+
         // Une seule page interroge le véhicule à la fois.
         if (oldValue == AppPage.Live)
             Live.OnNavigatedFrom();
         else if (oldValue == AppPage.Trips)
             Trips.OnNavigatedFrom();
 
-        if (newValue == AppPage.Dtc)
+        if (newValue == AppPage.Home)
+            Home.OnNavigatedTo();
+        else if (newValue == AppPage.Dtc)
             Dtc.OnNavigatedTo();
         else if (newValue == AppPage.Ecus)
             Ecus.OnNavigatedTo();
@@ -131,13 +190,23 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Nav.Refresh();
             OnPropertyChanged(nameof(NavHint));
+            DisconnectCommand.NotifyCanExecuteChanged();
         }
 
-        // Déconnexion : les pages qui ont besoin du véhicule ne sont plus accessibles
-        // (l'historique, lui, reste consultable).
-        if (e.PropertyName == nameof(VehicleSession.IsConnected) && !Session.IsConnected
-            && CurrentPage is not (AppPage.History or AppPage.Trips or AppPage.Electrical))
-            CurrentPage = AppPage.Connection;
+        if (e.PropertyName is nameof(VehicleSession.IsConnected) or nameof(VehicleSession.Info))
+            OnPropertyChanged(nameof(ConnectedSummary));
+
+        if (e.PropertyName == nameof(VehicleSession.IsConnected))
+        {
+            // Connexion réussie depuis la page Connexion : on ouvre directement l'Accueil.
+            if (Session.IsConnected && CurrentPage == AppPage.Connection)
+                CurrentPage = AppPage.Home;
+            // Déconnexion : les pages qui ont besoin du véhicule ne sont plus accessibles
+            // (l'historique, les trajets et la batterie restent consultables).
+            else if (!Session.IsConnected
+                     && CurrentPage is not (AppPage.History or AppPage.Trips or AppPage.Electrical))
+                CurrentPage = AppPage.Connection;
+        }
     }
 }
 

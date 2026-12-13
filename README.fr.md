@@ -8,6 +8,12 @@ Application Windows (C# / .NET 10 / WPF) qui se connecte à un adaptateur **ELM3
 
 La dernière version est sur la page [Releases](https://github.com/KnocklLe/Checkcar/releases/latest) : téléchargez **CheckCarApp-win-Setup.exe** et double-cliquez dessus (Windows 10 ou 11, 64 bits ; rien d'autre à installer). Sans voiture, choisissez **Simulateur (démo sans voiture)** sur la page de connexion.
 
+## Prise en main
+
+- **Connexion** : la première fois, choisissez l'adaptateur (USB/Bluetooth, WiFi ou simulateur) ; **Détecter l'adaptateur** essaie tous les ports COM. Ensuite, CheckCar retient l'adaptateur qui a marché et propose **⚡ Reconnecter** en un clic (`%LOCALAPPDATA%\CheckCar\connexion.json` ; jamais de connexion automatique au lancement).
+- **Accueil** : dès la connexion, l'état de la voiture en un coup d'œil (voyant moteur, batterie, dernier check-up) et quatre grandes actions : faire un check-up, lire les codes défaut, données en direct, batterie.
+- **Menu** : Accueil, Check-up, Codes défaut, Batterie, Données en direct, Historique ; *Trajets*, *Tous les calculateurs* et *Tests antipollution* sont rangés dans **Outils avancés**. Les explications longues sont dans des volets repliables.
+
 ## Lancer depuis le code source
 
 ```powershell
@@ -144,3 +150,5 @@ dotnet test CheckCar.slnx
 - [x] **Phase 9** : test guidé batterie, démarrage et alternateur (`src/CheckCar.Core/Electrical`)
 - [x] **Phase 10** : carnet batterie (multimètre ou adaptateur), analyse de la décharge à l'arrêt avec hypothèses classées, recherche de fuite guidée, six scénarios dans le simulateur
 - [x] **Phase 11** : analyse automatique des trajets (avec trajets de démo), diagnostic croisé des codes défaut, module diesel (FAP, turbo, EGR), suivi après réparation et référence « bon état » (`src/CheckCar.Core/Live/TripAnalyzer.cs`, `src/CheckCar.Core/Checkup`)
+
+- [x] **Phase 12** : interface simplifiée : page d'accueil, menu court avec outils avancés, reconnexion en un clic, pages allégées (volets repliables), textes lisibles en thème sombre

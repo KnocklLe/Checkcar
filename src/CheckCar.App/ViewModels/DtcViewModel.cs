@@ -93,6 +93,12 @@ public sealed partial class DtcViewModel : ObservableObject
     [ObservableProperty]
     private string? _permanentNote;
 
+    /// <summary>Demande d'ouverture de la page « Tous les calculateurs ».</summary>
+    public event Action? ShowEcusRequested;
+
+    [RelayCommand]
+    private void ShowEcus() => ShowEcusRequested?.Invoke();
+
     public bool HasNoCodes => HasRead && Codes.Count == 0;
 
     public bool HasCodes => HasRead && Codes.Count > 0;

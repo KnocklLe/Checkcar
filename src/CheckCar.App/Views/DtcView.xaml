@@ -40,13 +40,17 @@
 
         <!-- Actions -->
         <StackPanel Grid.Row="1" Margin="0,0,12,12">
-            <StackPanel Orientation="Horizontal">
-                <Button Content="Relire les codes" MinWidth="140" Margin="0,0,8,0"
-                        Style="{DynamicResource AccentButtonStyle}" Command="{Binding ReadCommand}" />
-                <Button Content="Effacer les codes…" MinWidth="140" Margin="0,0,8,0"
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Effacer les codes…" MinWidth="140" Margin="16,0,0,0"
+                        Foreground="{StaticResource DangerTextBrush}"
+                        BorderBrush="{StaticResource DangerBrush}"
                         Command="{Binding ClearCommand}" />
-                <Button Content="Copier la liste" Command="{Binding CopyCommand}" />
-            </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Relire les codes" MinWidth="140" Margin="0,0,8,0"
+                            Style="{DynamicResource AccentButtonStyle}" Command="{Binding ReadCommand}" />
+                    <Button Content="Copier la liste" Command="{Binding CopyCommand}" />
+                </StackPanel>
+            </DockPanel>
             <ProgressBar IsIndeterminate="True" Height="4" Margin="0,12,0,0"
                          Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
             <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding StatusMessage}"
@@ -70,26 +74,64 @@
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
             <StackPanel Visibility="{Binding HasRead, Converter={StaticResource BoolToVisibility}}">
 
-                <!-- Résumé -->
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Text="{Binding MilText}" FontSize="18" FontWeight="SemiBold"
-                                   Visibility="{Binding MilText, Converter={StaticResource NullToVisibility}}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
+                <!-- Résumé (style bandeau verdict) -->
+                <Border CornerRadius="8" Margin="0,0,12,12" Padding="0"
+                        BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasCodes}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding MilOn}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="5" CornerRadius="3" Margin="8,12,0,12">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{StaticResource OkBrush}" />
                                     <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasCodes}" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource WarnBrush}" />
+                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding MilOn}" Value="True">
-                                            <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                            <Setter Property="Background" Value="{StaticResource DangerBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <TextBlock Text="{Binding Summary}" FontSize="15" Margin="0,4,0,0" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding PermanentNote}" Style="{StaticResource CardDetail}"
-                                   Visibility="{Binding PermanentNote, Converter={StaticResource NullToVisibility}}" />
-                    </StackPanel>
+                            </Border.Style>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="14,14,16,16">
+                            <TextBlock Text="{Binding MilText}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Visibility="{Binding MilText, Converter={StaticResource NullToVisibility}}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasCodes}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource WarnTextBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding MilOn}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="{Binding Summary}" FontSize="14" Margin="0,4,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding PermanentNote}" Style="{StaticResource CardDetail}"
+                                       Visibility="{Binding PermanentNote, Converter={StaticResource NullToVisibility}}" />
+                        </StackPanel>
+                    </Grid>
                 </Border>
 
                 <!-- Aucun code -->
@@ -173,10 +215,10 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <!-- Légende -->
+                <!-- Légende et lien vers les autres calculateurs -->
                 <TextBlock Style="{StaticResource CardDetail}" Margin="0,4,12,12">
-                    <Run FontWeight="SemiBold" Text="À savoir :" />
-                    <Run Text="ces codes viennent des calculateurs OBD (moteur, boîte et antipollution). Pour l'ABS, les airbags, l'habitacle ou le tableau de bord, utilisez la page « Tous les calculateurs ». La gravité est indicative et ne remplace pas un contrôle." />
+                    <Run Text="Codes des calculateurs moteur, boîte et antipollution (gravité indicative). " />
+                    <Hyperlink Command="{Binding ShowEcusCommand}">Autres calculateurs (ABS, airbags…) →</Hyperlink>
                 </TextBlock>
             </StackPanel>
         </ScrollViewer>

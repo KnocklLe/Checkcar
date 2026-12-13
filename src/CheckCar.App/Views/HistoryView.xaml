@@ -119,22 +119,34 @@
             </Grid.RowDefinitions>
 
             <StackPanel Margin="0,0,12,0">
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,10"
-                            Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
-                    <Button Content="Exporter en PDF…" MinWidth="150" Margin="0,0,8,0"
-                            Style="{DynamicResource AccentButtonStyle}" Command="{Binding ExportPdfCommand}"
-                            ToolTip="Enregistre le rapport complet en PDF, puis l'ouvre" />
-                    <Button Content="{Binding ReferenceLabel}" Command="{Binding ToggleReferenceCommand}" Margin="0,0,8,0"
-                            ToolTip="La référence « bon état » sert de point de comparaison aux check-ups suivants du même véhicule" />
-                    <Button Content="Supprimer…" Command="{Binding DeleteCommand}"
+                <DockPanel Margin="0,0,0,10"
+                           Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                    <Button DockPanel.Dock="Right" Content="Supprimer…" Margin="16,0,0,0"
+                            Foreground="{StaticResource DangerTextBrush}"
+                            BorderBrush="{StaticResource DangerBrush}"
+                            Command="{Binding DeleteCommand}"
                             ToolTip="Place ce check-up dans la Corbeille de Windows" />
-                </StackPanel>
-                <DockPanel Margin="0,0,0,10" Visibility="{Binding CanCompare, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="Comparer avec" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <ComboBox ItemsSource="{Binding CompareOptions}" SelectedItem="{Binding CompareWith}" DisplayMemberPath="Text"
-                              MinWidth="320" HorizontalAlignment="Left"
-                              ToolTip="Suivi après réparation : comparez avec le check-up fait avant la réparation" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Exporter en PDF…" MinWidth="150"
+                                Style="{DynamicResource AccentButtonStyle}" Command="{Binding ExportPdfCommand}"
+                                ToolTip="Enregistre le rapport complet en PDF, puis l'ouvre" />
+                    </StackPanel>
                 </DockPanel>
+                <Expander Header="Comparaison et suivi" Margin="0,0,0,10"
+                          Background="Transparent" BorderThickness="0" Padding="0"
+                          Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel Margin="0,8,0,2">
+                        <Button Content="{Binding ReferenceLabel}" Command="{Binding ToggleReferenceCommand}"
+                                HorizontalAlignment="Left"
+                                ToolTip="La référence « bon état » sert de point de comparaison aux check-ups suivants du même véhicule" />
+                        <DockPanel Margin="0,8,0,0" Visibility="{Binding CanCompare, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Comparer avec" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <ComboBox ItemsSource="{Binding CompareOptions}" SelectedItem="{Binding CompareWith}" DisplayMemberPath="Text"
+                                      MinWidth="320" HorizontalAlignment="Left"
+                                      ToolTip="Suivi après réparation : comparez avec le check-up fait avant la réparation" />
+                        </DockPanel>
+                    </StackPanel>
+                </Expander>
                 <TextBlock TextWrapping="Wrap" Text="{Binding StatusMessage}" Margin="0,0,0,10"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />

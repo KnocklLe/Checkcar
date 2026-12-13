@@ -11,201 +11,325 @@
     <Grid Margin="32,24,20,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- En-tête -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+        <StackPanel Grid.Row="0" Margin="0,0,12,12">
             <TextBlock Style="{StaticResource PageTitle}" Text="Connexion au véhicule" />
             <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
-                       Text="Choisissez le type d'adaptateur ELM327, puis connectez-vous pour identifier le véhicule." />
+                       Text="Branchez votre adaptateur ELM327 sur la prise OBD, mettez le contact, puis connectez-vous."
+                       Visibility="{Binding IsConnected, Converter={StaticResource InverseBoolToVisibility}}" />
         </StackPanel>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+        <!-- Progression et erreurs (toujours visibles en haut) -->
+        <StackPanel Grid.Row="1" Margin="0,0,12,12">
+            <!-- Progression en cours -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="14,12"
+                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Annuler" MinWidth="90" Margin="12,0,0,0"
+                                Command="{Binding CancelCommand}" />
+                        <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center"
+                                   FontWeight="SemiBold" TextWrapping="Wrap" />
+                    </DockPanel>
+                    <ProgressBar IsIndeterminate="True" Height="4" Margin="0,10,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- État ponctuel hors connexion (ex. « Déconnecté. », « Connexion annulée. ») -->
+            <StackPanel Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Margin="0,0,0,8" TextWrapping="Wrap" Text="{Binding StatusMessage}"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />
+            </StackPanel>
+
+            <!-- Message d'erreur -->
+            <Border Padding="12" CornerRadius="6" BorderThickness="1"
+                    BorderBrush="{StaticResource DangerBrush}"
+                    Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                    Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVisibility}}">
+                <TextBlock TextWrapping="Wrap" Text="{Binding ErrorMessage}" />
+            </Border>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
             <StackPanel>
 
-                <!-- Carte : réglages de l'adaptateur -->
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Text="Adaptateur" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+                <!-- ==================================================== DÉCONNECTÉ -->
+                <StackPanel Visibility="{Binding IsConnected, Converter={StaticResource InverseBoolToVisibility}}">
 
-                        <WrapPanel IsEnabled="{Binding IsIdle}" Margin="0,0,0,12">
-                            <RadioButton Margin="0,0,24,0" Content="USB ou Bluetooth (port COM)"
-                                         IsChecked="{Binding SelectedKind, Converter={StaticResource EnumMatch}, ConverterParameter=Serial}" />
-                            <RadioButton Margin="0,0,24,0" Content="WiFi"
-                                         IsChecked="{Binding SelectedKind, Converter={StaticResource EnumMatch}, ConverterParameter=Wifi}" />
-                            <RadioButton Content="Simulateur (démo sans voiture)"
-                                         IsChecked="{Binding SelectedKind, Converter={StaticResource EnumMatch}, ConverterParameter=Simulator}" />
-                        </WrapPanel>
-
-                        <!-- Port COM -->
-                        <StackPanel IsEnabled="{Binding IsIdle}"
-                                    Visibility="{Binding SelectedKind, Converter={StaticResource EnumMatch}, ConverterParameter=Serial}">
-                            <WrapPanel>
-                                <StackPanel Margin="0,0,12,0">
-                                    <TextBlock Text="Port" Style="{StaticResource CardTitle}" />
-                                    <ComboBox Width="340" ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" />
-                                </StackPanel>
-                                <StackPanel Margin="0,0,12,0">
-                                    <TextBlock Text="Vitesse" Style="{StaticResource CardTitle}" />
-                                    <ComboBox Width="170" ItemsSource="{Binding BaudOptions}" SelectedItem="{Binding SelectedBaud}" />
-                                </StackPanel>
-                                <Button Content="Actualiser" Command="{Binding RefreshPortsCommand}"
-                                        VerticalAlignment="Bottom" />
-                            </WrapPanel>
-                            <TextBlock Style="{StaticResource CardDetail}"
-                                       Text="Un adaptateur Bluetooth doit d'abord être appairé dans les paramètres Windows : il apparaît alors comme un port COM. En vitesse « Automatique », CheckCar essaie les vitesses courantes." />
-                        </StackPanel>
-
-                        <!-- WiFi -->
-                        <StackPanel IsEnabled="{Binding IsIdle}"
-                                    Visibility="{Binding SelectedKind, Converter={StaticResource EnumMatch}, ConverterParameter=Wifi}">
-                            <WrapPanel>
-                                <StackPanel Margin="0,0,12,0">
-                                    <TextBlock Text="Adresse IP" Style="{StaticResource CardTitle}" />
-                                    <TextBox Width="200" Text="{Binding WifiHost, UpdateSourceTrigger=PropertyChanged}" />
-                                </StackPanel>
-                                <StackPanel>
-                                    <TextBlock Text="Port" Style="{StaticResource CardTitle}" />
-                                    <TextBox Width="110" Text="{Binding WifiPort, UpdateSourceTrigger=PropertyChanged}" />
-                                </StackPanel>
-                            </WrapPanel>
-                            <TextBlock Style="{StaticResource CardDetail}"
-                                       Text="Connectez d'abord le PC au réseau WiFi de l'adaptateur (souvent « WiFi_OBDII »)." />
-                        </StackPanel>
-
-                        <!-- Simulateur -->
-                        <StackPanel IsEnabled="{Binding IsIdle}"
-                                    Visibility="{Binding SelectedKind, Converter={StaticResource EnumMatch}, ConverterParameter=Simulator}">
-                            <TextBlock Style="{StaticResource CardDetail}" Margin="0"
-                                       Text="Une Renault de démonstration (CAN 11 bits) avec 2 codes défaut, moteur au ralenti. Idéal pour découvrir l'application sans voiture." />
-                            <CheckBox Margin="0,8,0,0" Content="Simuler un contact coupé (le véhicule ne répond pas)"
-                                      IsChecked="{Binding SimulateIgnitionOff}" />
-                            <CheckBox Margin="0,4,0,0" Content="Simuler un adaptateur bas de gamme (copie qui refuse certaines commandes)"
-                                      IsChecked="{Binding SimulateCheapAdapter}" />
-                            <CheckBox Margin="0,4,0,0" Content="Simuler un diesel (filtre à particules chargé, turbo un peu faible)"
-                                      IsChecked="{Binding SimulateDiesel}" />
-                        </StackPanel>
-
-                        <!-- Boutons -->
-                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                            <Button Content="Se connecter" MinWidth="140" Margin="0,0,8,0"
+                    <!-- Connexion rapide en 1 clic (si un vrai adaptateur a déjà été utilisé) -->
+                    <Border Style="{StaticResource Card}"
+                            Visibility="{Binding HasSavedConnection, Converter={StaticResource BoolToVisibility}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="⚡  Reconnecter"
+                                    MinWidth="170" Padding="18,10" FontSize="15"
+                                    VerticalAlignment="Center" Margin="16,0,0,0"
                                     Style="{DynamicResource AccentButtonStyle}"
-                                    Command="{Binding ConnectCommand}" />
-                            <Button Content="Annuler" MinWidth="100" Margin="0,0,8,0"
-                                    Command="{Binding CancelCommand}"
-                                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
-                            <Button Content="Se déconnecter" MinWidth="140"
-                                    Command="{Binding DisconnectCommand}"
-                                    Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}" />
-                        </StackPanel>
+                                    Command="{Binding QuickConnectCommand}" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Connexion rapide" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="{Binding SavedConnectionTitle}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding SavedConnectionDetail}" Style="{StaticResource CardDetail}"
+                                           Visibility="{Binding SavedConnectionDetail, Converter={StaticResource NullToVisibility}}" />
+                                <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
+                                           Text="Adaptateur branché, contact mis." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
 
-                        <!-- Progression -->
-                        <ProgressBar IsIndeterminate="True" Height="4" Margin="0,14,0,0"
-                                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
-                        <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Text="{Binding StatusMessage}" />
+                    <!-- Choix manuel : autre adaptateur ou simulateur -->
+                    <Border Style="{StaticResource Card}" Padding="16,12">
+                        <Expander IsExpanded="{Binding IsManualExpanded, Mode=TwoWay}"
+                                  Background="Transparent" BorderThickness="0" Padding="0">
+                            <!-- Sans connexion mémorisée, ce volet est le seul choix : pas d'« autre » adaptateur -->
+                            <Expander.Style>
+                                <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+                                    <Setter Property="Header" Value="Choisir l'adaptateur" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasSavedConnection}" Value="True">
+                                            <Setter Property="Header" Value="Autre adaptateur ou simulateur" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Expander.Style>
+                            <StackPanel Margin="0,12,0,4">
+                                <WrapPanel IsEnabled="{Binding IsIdle}" Margin="0,0,0,12">
+                                    <RadioButton Margin="0,0,24,4" Content="USB ou Bluetooth (port COM)"
+                                                 IsChecked="{Binding SelectedKind, Converter={StaticResource EnumMatch}, ConverterParameter=Serial}" />
+                                    <RadioButton Margin="0,0,24,4" Content="WiFi"
+                                                 IsChecked="{Binding SelectedKind, Converter={StaticResource EnumMatch}, ConverterParameter=Wifi}" />
+                                    <RadioButton Margin="0,0,0,4" Content="Simulateur (démo sans voiture)"
+                                                 IsChecked="{Binding SelectedKind, Converter={StaticResource EnumMatch}, ConverterParameter=Simulator}" />
+                                </WrapPanel>
 
-                        <!-- Erreur -->
-                        <Border Margin="0,12,0,0" Padding="12" CornerRadius="6" BorderThickness="1"
-                                BorderBrush="{StaticResource DangerBrush}"
-                                Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
-                                Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVisibility}}">
-                            <TextBlock TextWrapping="Wrap" Text="{Binding ErrorMessage}" />
+                                <!-- Port COM -->
+                                <StackPanel IsEnabled="{Binding IsIdle}"
+                                            Visibility="{Binding SelectedKind, Converter={StaticResource EnumMatch}, ConverterParameter=Serial}">
+                                    <WrapPanel>
+                                        <StackPanel Margin="0,0,12,8">
+                                            <TextBlock Text="Port" Style="{StaticResource CardTitle}" />
+                                            <ComboBox Width="340" ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" />
+                                        </StackPanel>
+                                        <Button Content="Actualiser" Command="{Binding RefreshPortsCommand}"
+                                                VerticalAlignment="Bottom" Margin="0,0,8,8" />
+                                        <Button Content="Détecter l'adaptateur" Command="{Binding DetectAdapterCommand}"
+                                                VerticalAlignment="Bottom" Margin="0,0,0,8"
+                                                ToolTip="Essaie tous les ports COM pour trouver votre adaptateur ELM327 et se connecter." />
+                                    </WrapPanel>
+                                    <TextBlock Style="{StaticResource Muted}"
+                                               Text="En Bluetooth, appairez d'abord l'adaptateur dans les paramètres Windows : il apparaît ensuite comme un port COM."
+                                               ToolTip="Une fois appairé dans Windows, cliquez sur « Actualiser » puis « Détecter l'adaptateur » si plusieurs ports apparaissent." />
+
+                                    <Expander Header="Options avancées" Margin="0,10,0,0"
+                                              Background="Transparent" BorderThickness="0" Padding="0">
+                                        <StackPanel Margin="0,8,0,0">
+                                            <TextBlock Text="Vitesse" Style="{StaticResource CardTitle}" />
+                                            <ComboBox Width="190" HorizontalAlignment="Left"
+                                                      ItemsSource="{Binding BaudOptions}" SelectedItem="{Binding SelectedBaud}" />
+                                            <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
+                                                       Text="Laissez « Automatique » : CheckCar essaie les vitesses courantes et retient la bonne." />
+                                        </StackPanel>
+                                    </Expander>
+                                </StackPanel>
+
+                                <!-- WiFi -->
+                                <StackPanel IsEnabled="{Binding IsIdle}"
+                                            Visibility="{Binding SelectedKind, Converter={StaticResource EnumMatch}, ConverterParameter=Wifi}">
+                                    <WrapPanel>
+                                        <StackPanel Margin="0,0,12,8">
+                                            <TextBlock Text="Adresse IP" Style="{StaticResource CardTitle}" />
+                                            <TextBox Width="200" Text="{Binding WifiHost, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,0,8">
+                                            <TextBlock Text="Port" Style="{StaticResource CardTitle}" />
+                                            <TextBox Width="110" Text="{Binding WifiPort, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </WrapPanel>
+                                    <TextBlock Style="{StaticResource Muted}"
+                                               Text="Connectez d'abord le PC au réseau WiFi de l'adaptateur (souvent « WiFi_OBDII »)." />
+                                </StackPanel>
+
+                                <!-- Simulateur -->
+                                <StackPanel IsEnabled="{Binding IsIdle}"
+                                            Visibility="{Binding SelectedKind, Converter={StaticResource EnumMatch}, ConverterParameter=Simulator}">
+                                    <TextBlock Style="{StaticResource Muted}" Margin="0"
+                                               Text="Voiture de démonstration avec 2 codes défaut, pour essayer l'application sans véhicule." />
+                                    <CheckBox Margin="0,8,0,0" Content="Simuler un contact coupé (le véhicule ne répond pas)"
+                                              IsChecked="{Binding SimulateIgnitionOff}" />
+                                    <CheckBox Margin="0,4,0,0" Content="Simuler un adaptateur bas de gamme (copie qui refuse certaines commandes)"
+                                              IsChecked="{Binding SimulateCheapAdapter}" />
+                                    <CheckBox Margin="0,4,0,0" Content="Simuler un diesel (filtre à particules chargé, turbo un peu faible)"
+                                              IsChecked="{Binding SimulateDiesel}" />
+                                </StackPanel>
+
+                                <!-- Bouton de connexion manuelle -->
+                                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                    <Button Content="Se connecter" MinWidth="140"
+                                            Style="{DynamicResource AccentButtonStyle}"
+                                            Command="{Binding ConnectCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Expander>
+                    </Border>
+                </StackPanel>
+
+                <!-- ==================================================== CONNECTÉ -->
+                <StackPanel Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}">
+
+                    <!-- Bandeau compact de connexion active -->
+                    <Border Style="{StaticResource Card}" Padding="16,12">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                <Button Content="Voir les codes défaut" Margin="0,0,8,0"
+                                        Style="{DynamicResource AccentButtonStyle}"
+                                        Command="{Binding ShowDtcCommand}" />
+                                <Button Content="Se déconnecter" Command="{Binding DisconnectCommand}" />
+                            </StackPanel>
+                            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Foreground="{StaticResource OkTextBrush}"
+                                       Text="{Binding StatusMessage, StringFormat='●  {0}'}" />
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Cartes résultat principales -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Véhicule -->
+                        <Border Grid.Column="0" Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="🚗  Véhicule (VIN)" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="{Binding Vin}" Style="{StaticResource CardValue}" FontFamily="Consolas" />
+                                <TextBlock Text="{Binding VinDetails}" Style="{StaticResource CardDetail}" />
+                            </StackPanel>
                         </Border>
-                    </StackPanel>
-                </Border>
 
-                <!-- Résultats -->
-                <Grid Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+                        <!-- Voyant moteur -->
+                        <Border Grid.Column="1" Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Voyant moteur" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="{Binding MilText}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CardValue}">
+                                            <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding MilOn}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding MilText}" Value="Inconnu">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding MilDetails}" Style="{StaticResource CardDetail}" />
+                            </StackPanel>
+                        </Border>
 
-                    <!-- Véhicule -->
-                    <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock Text="🚗  Véhicule (VIN)" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="{Binding Vin}" Style="{StaticResource CardValue}" FontFamily="Consolas" />
-                            <TextBlock Text="{Binding VinDetails}" Style="{StaticResource CardDetail}" />
-                        </StackPanel>
+                        <!-- Batterie -->
+                        <Border Grid.Column="2" Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="🔋  Batterie" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="{Binding BatteryText}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CardValue}">
+                                            <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding BatteryLevel}" Value="Weak">
+                                                    <Setter Property="Foreground" Value="{StaticResource WarnTextBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding BatteryLevel}" Value="Low">
+                                                    <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding BatteryLevel}" Value="Overcharge">
+                                                    <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding BatteryLevel}" Value="Unknown">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding BatteryDetails}" Style="{StaticResource CardDetail}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Vérification de l'adaptateur (dépliée seulement en cas de problème) -->
+                    <Border Style="{StaticResource Card}" Padding="16,10"
+                            Visibility="{Binding Adapter, Converter={StaticResource NullToVisibility}}">
+                        <Expander IsExpanded="{Binding IsAdapterCheckExpanded, Mode=TwoWay}"
+                                  Background="Transparent" BorderThickness="0" Padding="0">
+                            <Expander.Header>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🔧  Vérification de l'adaptateur : " FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Adapter.Title}" FontWeight="SemiBold"
+                                               Foreground="{Binding Adapter.Verdict, Converter={StaticResource StatusBrush}}" />
+                                </StackPanel>
+                            </Expander.Header>
+                            <StackPanel DataContext="{Binding Adapter}" Margin="0,10,0,4">
+                                <ItemsControl ItemsSource="{Binding Notes}" Margin="0,0,0,8">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Style="{StaticResource CardDetail}" Margin="0,2,0,0" Text="{Binding StringFormat='•  {0}'}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Expander Header="Détail des commandes essayées">
+                                    <ItemsControl ItemsSource="{Binding Items}" Margin="0,6,0,0" Grid.IsSharedSizeScope="True">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type elm:AdapterCheckItem}">
+                                                <Grid Margin="0,3">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="CheckName" />
+                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="CheckCmd" />
+                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="CheckState" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Name}" Margin="0,0,16,0" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Command}" FontFamily="Consolas" Margin="0,0,16,0"
+                                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding StateText}" FontWeight="SemiBold" Margin="0,0,16,0"
+                                                               Foreground="{Binding Supported, Converter={StaticResource StatusBrush}}" />
+                                                    <TextBlock Grid.Column="3" Style="{StaticResource Muted}" Text="{Binding Explanation}"
+                                                               Visibility="{Binding IsProblem, Converter={StaticResource BoolToVisibility}}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Expander>
+                            </StackPanel>
+                        </Expander>
                     </Border>
 
-                    <!-- Voyant moteur -->
-                    <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock Text="Voyant moteur" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="{Binding MilText}">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CardValue}">
-                                        <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding MilOn}" Value="True">
-                                                <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <TextBlock Text="{Binding MilDetails}" Style="{StaticResource CardDetail}" />
-                            <Button Content="Voir les codes défaut →" Margin="0,10,0,0" HorizontalAlignment="Left"
-                                    Command="{Binding ShowDtcCommand}" />
-                        </StackPanel>
+                    <!-- Communication (repliée par défaut) -->
+                    <Border Style="{StaticResource Card}" Padding="16,10">
+                        <Expander Header="Communication" Background="Transparent" BorderThickness="0" Padding="0">
+                            <StackPanel Margin="0,10,0,4">
+                                <TextBlock Text="{Binding ProtocolText}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource CardDetail}">
+                                    <Run Text="Adaptateur :" />
+                                    <Run Text="{Binding AdapterText, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </Expander>
                     </Border>
 
-                    <!-- Batterie -->
-                    <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock Text="🔋  Batterie" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="{Binding BatteryText}">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CardValue}">
-                                        <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding BatteryLevel}" Value="Weak">
-                                                <Setter Property="Foreground" Value="{StaticResource WarnTextBrush}" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding BatteryLevel}" Value="Low">
-                                                <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding BatteryLevel}" Value="Overcharge">
-                                                <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding BatteryLevel}" Value="Unknown">
-                                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <TextBlock Text="{Binding BatteryDetails}" Style="{StaticResource CardDetail}" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Communication -->
-                    <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock Text="Communication" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="{Binding ProtocolText}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Style="{StaticResource CardDetail}">
-                                <Run Text="Adaptateur :" />
-                                <Run Text="{Binding AdapterText, Mode=OneWay}" />
-                            </TextBlock>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Calculateurs -->
-                    <Border Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock Text="Calculateurs OBD détectés" Style="{StaticResource CardTitle}" />
-                            <ItemsControl ItemsSource="{Binding Ecus}">
+                    <!-- Calculateurs OBD détectés (repliée par défaut) -->
+                    <Border Style="{StaticResource Card}" Padding="16,10">
+                        <Expander Header="Calculateurs OBD détectés" Background="Transparent" BorderThickness="0" Padding="0">
+                            <ItemsControl ItemsSource="{Binding Ecus}" Margin="0,10,0,4">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Grid Margin="0,3">
@@ -227,55 +351,15 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                        </StackPanel>
+                        </Expander>
                     </Border>
+                </StackPanel>
 
-                    <!-- Vérification de l'adaptateur -->
-                    <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource Card}"
-                            DataContext="{Binding Adapter}"
-                            Visibility="{Binding Converter={StaticResource NullToVisibility}}">
-                        <StackPanel>
-                            <TextBlock Text="🔧  Vérification de l'adaptateur" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold"
-                                       Foreground="{Binding Verdict, Converter={StaticResource StatusBrush}}" />
-                            <ItemsControl ItemsSource="{Binding Notes}" Margin="0,4,0,8">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Style="{StaticResource CardDetail}" Margin="0,2,0,0" Text="{Binding StringFormat='•  {0}'}" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <Expander Header="Détail des commandes essayées">
-                                <ItemsControl ItemsSource="{Binding Items}" Margin="0,6,0,0" Grid.IsSharedSizeScope="True">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate DataType="{x:Type elm:AdapterCheckItem}">
-                                            <Grid Margin="0,3">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" SharedSizeGroup="CheckName" />
-                                                    <ColumnDefinition Width="Auto" SharedSizeGroup="CheckCmd" />
-                                                    <ColumnDefinition Width="Auto" SharedSizeGroup="CheckState" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding Name}" Margin="0,0,16,0" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Command}" FontFamily="Consolas" Margin="0,0,16,0"
-                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                                <TextBlock Grid.Column="2" Text="{Binding StateText}" FontWeight="SemiBold" Margin="0,0,16,0"
-                                                           Foreground="{Binding Supported, Converter={StaticResource StatusBrush}}" />
-                                                <TextBlock Grid.Column="3" Style="{StaticResource Muted}" Text="{Binding Explanation}"
-                                                           Visibility="{Binding IsProblem, Converter={StaticResource BoolToVisibility}}" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Expander>
-                        </StackPanel>
-                    </Border>
-                </Grid>
             </StackPanel>
         </ScrollViewer>
 
-        <!-- Journal des échanges -->
-        <Expander Grid.Row="2" Header="Journal des échanges avec l'adaptateur" Margin="0,4,12,0">
+        <!-- Journal des échanges (replié par défaut) -->
+        <Expander Grid.Row="3" Header="Journal des échanges avec l'adaptateur" Margin="0,4,12,0">
             <DockPanel Margin="0,8,0,0">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                     <Button Content="Copier" Command="{Binding CopyLogCommand}" Margin="0,0,8,0" />

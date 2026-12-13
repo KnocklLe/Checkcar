@@ -28,11 +28,15 @@
 
         <!-- Liste -->
         <DockPanel Grid.Row="1" Grid.Column="0" Margin="0,0,12,0">
-            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
-                <Button Content="Ouvrir le dossier" Command="{Binding OpenFolderCommand}" Margin="0,0,8,0"
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                <Button Content="Ouvrir le dossier" Command="{Binding OpenFolderCommand}" HorizontalAlignment="Left"
                         ToolTip="{Binding Folder}" />
-                <Button Content="Trajets de démo" Command="{Binding AddDemoTripsCommand}"
-                        ToolTip="Ajoute 7 trajets fabriqués (essence, diesel, pannes typiques) pour essayer l'analyse sans voiture" />
+                <TextBlock FontSize="12" Margin="0,6,0,0">
+                    <Hyperlink Command="{Binding AddDemoTripsCommand}"
+                               ToolTip="Ajoute 7 trajets fabriqués (essence, diesel, pannes typiques) pour essayer l'analyse sans voiture">
+                        Ajouter des trajets de démo
+                    </Hyperlink>
+                </TextBlock>
             </StackPanel>
 
             <Grid>
@@ -71,7 +75,10 @@
                         <DockPanel Margin="0,0,0,8">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                 <Button Content="Exporter en CSV…" Command="{Binding ExportCsvCommand}" Margin="0,0,8,0" />
-                                <Button Content="Supprimer" Command="{Binding DeleteCommand}" />
+                                <Button Content="Supprimer" Command="{Binding DeleteCommand}"
+                                        Foreground="{StaticResource DangerTextBrush}"
+                                        BorderBrush="{StaticResource DangerBrush}"
+                                        ToolTip="Place ce trajet dans la Corbeille de Windows" />
                             </StackPanel>
                             <TextBlock Style="{StaticResource SectionTitle}" Text="Résumé du trajet" Margin="0" VerticalAlignment="Center" />
                         </DockPanel>
@@ -94,7 +101,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding StringFormat='⚠ {0}'}" TextWrapping="Wrap" Margin="0,2"
-                                               Foreground="{StaticResource WarnBrush}" FontWeight="SemiBold" />
+                                               Foreground="{StaticResource WarnTextBrush}" FontWeight="SemiBold" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -139,16 +146,21 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <StackPanel Margin="0,10,0,0" Visibility="{Binding HasNotChecked, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="Non contrôlé sur ce trajet" FontWeight="SemiBold" />
-                            <ItemsControl ItemsSource="{Binding NotChecked}">
+                        <Expander Margin="0,10,0,0" Background="Transparent" BorderThickness="0" Padding="0"
+                                  Visibility="{Binding HasNotChecked, Converter={StaticResource BoolToVisibility}}">
+                            <Expander.Header>
+                                <TextBlock FontWeight="SemiBold">
+                                    <Run Text="Non contrôlé sur ce trajet (" /><Run Text="{Binding NotChecked.Count, Mode=OneWay}" /><Run Text=")" />
+                                </TextBlock>
+                            </Expander.Header>
+                            <ItemsControl ItemsSource="{Binding NotChecked}" Margin="0,6,0,0">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock Style="{StaticResource Muted}" Text="{Binding StringFormat='• {0}'}" Margin="0,2" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                        </StackPanel>
+                        </Expander>
                         <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"
                                    Text="Seuils prudents, qui varient d'un moteur à l'autre : une piste à confirmer, pas un verdict. Pour une analyse complète, cochez les mesures avec le bouton « Pour l'analyse » de la page « Données en direct », avec un démarrage à froid, de la ville, de la route et un arrêt au ralenti." />
                     </StackPanel>
@@ -158,7 +170,7 @@
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Text="Relecture" />
-                        <DockPanel Margin="0,0,0,8">
+                        <DockPanel Margin="0,0,0,10">
                             <Button DockPanel.Dock="Left" Content="{Binding PlayLabel}" MinWidth="110" Margin="0,0,8,0"
                                     Style="{DynamicResource AccentButtonStyle}" Command="{Binding PlayPauseCommand}" />
                             <Button DockPanel.Dock="Left" Content="Début" Margin="0,0,12,0" Command="{Binding RewindCommand}"
@@ -179,9 +191,50 @@
                                     VerticalAlignment="Center" IsMoveToPointEnabled="True" />
                         </DockPanel>
 
-                        <TextBlock Text="{Binding Focused.Name}" FontSize="15" FontWeight="SemiBold" Margin="0,6,0,6"
+                        <!-- Valeurs à l'instant choisi (juste sous le curseur) -->
+                        <ItemsControl ItemsSource="{Binding Tiles}" Margin="0,2,0,4">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:TripChannelTile}">
+                                    <Border Width="196" Cursor="Hand" Padding="12,10" ToolTip="Afficher cette mesure dans le graphique">
+                                        <Border.Style>
+                                            <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsFocused}" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource ChartSeriesBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <Border.InputBindings>
+                                            <MouseBinding Gesture="LeftClick"
+                                                          Command="{Binding DataContext.FocusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                          CommandParameter="{Binding}" />
+                                        </Border.InputBindings>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontSize="12" TextWrapping="Wrap" Height="30"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Margin="0,2,0,0">
+                                                <Run Text="{Binding ValueText, Mode=OneWay}" FontSize="24" FontWeight="SemiBold" />
+                                                <Run Text="{Binding Unit, Mode=OneWay}" FontSize="13"
+                                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding StatsText}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="{Binding Focused.Name}" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,6"
                                    TextWrapping="Wrap" />
-                        <controls:TimeSeriesChart Height="240"
+                        <controls:TimeSeriesChart Height="200"
                                                   Series="{Binding ReplaySeries}"
                                                   Revision="{Binding Revision}"
                                                   Unit="{Binding Focused.Unit}"
@@ -190,60 +243,25 @@
                                                   WindowSeconds="{Binding WindowSeconds}"
                                                   ElapsedTime="True"
                                                   SurfaceBrush="{DynamicResource ChartSurfaceBrush}" />
-                        <TextBlock Style="{StaticResource Muted}" Text="Tout le trajet (le trait marque la position de relecture)" Margin="0,10,0,4" />
-                        <controls:TimeSeriesChart Height="110"
-                                                  Series="{Binding OverviewSeries}"
-                                                  Revision="{Binding Revision}"
-                                                  Unit="{Binding Focused.Unit}"
-                                                  Decimals="{Binding Focused.Channel.Decimals}"
-                                                  MinSpan="{Binding Focused.MinSpan}"
-                                                  WindowSeconds="{Binding Duration}"
-                                                  ElapsedTime="True"
-                                                  CursorSeconds="{Binding Position}"
-                                                  SurfaceBrush="{DynamicResource ChartSurfaceBrush}" />
+
+                        <Expander Header="Vue d'ensemble (tout le trajet)" Margin="0,10,0,0"
+                                  Background="Transparent" BorderThickness="0" Padding="0">
+                            <StackPanel Margin="0,6,0,0">
+                                <TextBlock Style="{StaticResource Muted}" Text="Le trait marque la position de relecture." Margin="0,0,0,4" />
+                                <controls:TimeSeriesChart Height="100"
+                                                          Series="{Binding OverviewSeries}"
+                                                          Revision="{Binding Revision}"
+                                                          Unit="{Binding Focused.Unit}"
+                                                          Decimals="{Binding Focused.Channel.Decimals}"
+                                                          MinSpan="{Binding Focused.MinSpan}"
+                                                          WindowSeconds="{Binding Duration}"
+                                                          ElapsedTime="True"
+                                                          CursorSeconds="{Binding Position}"
+                                                          SurfaceBrush="{DynamicResource ChartSurfaceBrush}" />
+                            </StackPanel>
+                        </Expander>
                     </StackPanel>
                 </Border>
-
-                <!-- Valeurs à l'instant choisi -->
-                <ItemsControl ItemsSource="{Binding Tiles}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:TripChannelTile}">
-                            <Border Width="214" Cursor="Hand" Padding="14,12" ToolTip="Afficher cette mesure dans le graphique">
-                                <Border.Style>
-                                    <Style TargetType="Border" BasedOn="{StaticResource Card}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsFocused}" Value="True">
-                                                <Setter Property="BorderBrush" Value="{DynamicResource ChartSeriesBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
-                                <Border.InputBindings>
-                                    <MouseBinding Gesture="LeftClick"
-                                                  Command="{Binding DataContext.FocusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                  CommandParameter="{Binding}" />
-                                </Border.InputBindings>
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Name}" FontSize="12" TextWrapping="Wrap" Height="32"
-                                               TextTrimming="CharacterEllipsis"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                    <TextBlock Margin="0,2,0,0">
-                                        <Run Text="{Binding ValueText, Mode=OneWay}" FontSize="26" FontWeight="SemiBold" />
-                                        <Run Text="{Binding Unit, Mode=OneWay}" FontSize="13"
-                                             Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                    </TextBlock>
-                                    <TextBlock Text="{Binding StatsText}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                </StackPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
             </StackPanel>
         </ScrollViewer>
     </Grid>

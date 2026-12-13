@@ -1,0 +1,202 @@
+<UserControl x:Class="CheckCar.App.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:CheckCar.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:HomeViewModel}"
+             d:DesignWidth="960" d:DesignHeight="800">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="32,24,20,20">
+        <StackPanel Margin="0,0,12,0">
+
+            <!-- En-tête : véhicule connecté -->
+            <StackPanel Margin="0,0,0,20">
+                <TextBlock Style="{StaticResource PageTitle}" Text="{Binding VehicleTitle}" />
+                <TextBlock Style="{StaticResource Muted}" Text="{Binding VinText}"
+                           Visibility="{Binding VinText, Converter={StaticResource NullToVisibility}}" />
+            </StackPanel>
+
+            <!-- Bandeau adaptateur (affiché uniquement si l'adaptateur est limité) -->
+            <Border CornerRadius="8" Margin="0,0,0,16" Padding="0"
+                    BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    Background="{Binding AdapterWarning.Verdict, Converter={StaticResource StatusBrush}, ConverterParameter=Background}"
+                    Visibility="{Binding AdapterWarning, Converter={StaticResource NullToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="5" CornerRadius="3" Margin="8,10,0,10"
+                            Background="{Binding AdapterWarning.Verdict, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
+                    <StackPanel Grid.Column="1" Margin="12,12,12,12">
+                        <TextBlock Text="{Binding AdapterWarning.Title}" FontSize="15" FontWeight="SemiBold"
+                                   Foreground="{Binding AdapterWarning.Verdict, Converter={StaticResource StatusBrush}}" />
+                        <ItemsControl ItemsSource="{Binding AdapterWarning.Notes}" Margin="0,4,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource CardDetail}" Margin="0,2,0,0"
+                                               Text="{Binding StringFormat='•  {0}'}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="Détails" VerticalAlignment="Center" Margin="0,0,14,0"
+                            Command="{Binding OpenCommand}" CommandParameter="{x:Static vm:AppPage.Connection}" />
+                </Grid>
+            </Border>
+
+            <!-- État en un coup d'œil (3 cartes cliquables) -->
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Voyant moteur -->
+                <Button Grid.Column="0" Style="{StaticResource ActionTile}"
+                        Command="{Binding OpenCommand}" CommandParameter="{x:Static vm:AppPage.Dtc}"
+                        ToolTip="Ouvrir la page Codes défaut">
+                    <StackPanel>
+                        <TextBlock Text="⚠️  Voyant moteur" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="{Binding MilText}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CardValue}">
+                                    <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding MilOn}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding MilText}" Value="Inconnu">
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding MilDetail}" Style="{StaticResource CardDetail}" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Batterie -->
+                <Button Grid.Column="2" Style="{StaticResource ActionTile}"
+                        Command="{Binding OpenCommand}" CommandParameter="{x:Static vm:AppPage.Electrical}"
+                        ToolTip="Ouvrir la page Batterie">
+                    <StackPanel>
+                        <TextBlock Text="🔋  Batterie" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="{Binding BatteryText}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CardValue}">
+                                    <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding BatteryLevel}" Value="Weak">
+                                            <Setter Property="Foreground" Value="{StaticResource WarnTextBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding BatteryLevel}" Value="Low">
+                                            <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding BatteryLevel}" Value="Overcharge">
+                                            <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding BatteryLevel}" Value="Unknown">
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding BatteryDetail}" Style="{StaticResource CardDetail}" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Dernier check-up -->
+                <Button Grid.Column="4" Style="{StaticResource ActionTile}"
+                        Command="{Binding OpenCommand}" CommandParameter="{x:Static vm:AppPage.History}"
+                        ToolTip="Ouvrir l'Historique">
+                    <StackPanel>
+                        <TextBlock Text="🗂️  Dernier check-up" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="{Binding LastCheckupTitle}" Style="{StaticResource CardValue}"
+                                   Foreground="{Binding LastCheckupVerdict, Converter={StaticResource StatusBrush}}" />
+                        <TextBlock Text="{Binding LastCheckupDetail}" Style="{StaticResource CardDetail}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- Actions principales (grille 2x2) -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Que voulez-vous faire ?" Margin="0,4,0,10" />
+            <Grid Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="12" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Action principale : Faire un check-up -->
+                <Button Grid.Row="0" Grid.Column="0"
+                        Style="{DynamicResource AccentButtonStyle}"
+                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                        HorizontalContentAlignment="Left" VerticalContentAlignment="Top"
+                        Padding="18,16" Cursor="Hand"
+                        Command="{Binding OpenCommand}" CommandParameter="{x:Static vm:AppPage.Checkup}">
+                    <StackPanel>
+                        <TextBlock Text="📋  Faire un check-up" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="Bilan complet du véhicule en un clic, enregistré et exportable en PDF."
+                                   FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap" Opacity="0.9" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Lire les codes défaut -->
+                <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource ActionTile}" Padding="18,16"
+                        Command="{Binding OpenCommand}" CommandParameter="{x:Static vm:AppPage.Dtc}">
+                    <StackPanel>
+                        <TextBlock Text="⚠️  Lire les codes défaut" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="Voir pourquoi un voyant s'allume, les causes probables et quoi faire."
+                                   Style="{StaticResource CardDetail}" Margin="0,6,0,0" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Données en direct -->
+                <Button Grid.Row="2" Grid.Column="0" Style="{StaticResource ActionTile}" Padding="18,16"
+                        Command="{Binding OpenCommand}" CommandParameter="{x:Static vm:AppPage.Live}">
+                    <StackPanel>
+                        <TextBlock Text="📈  Données en direct" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="Suivre les capteurs du moteur en temps réel ou enregistrer un trajet."
+                                   Style="{StaticResource CardDetail}" Margin="0,6,0,0" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Batterie et charge -->
+                <Button Grid.Row="2" Grid.Column="2" Style="{StaticResource ActionTile}" Padding="18,16"
+                        Command="{Binding OpenCommand}" CommandParameter="{x:Static vm:AppPage.Electrical}">
+                    <StackPanel>
+                        <TextBlock Text="🔋  Batterie et charge" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="Tester la batterie, le démarrage et l'alternateur, ou suivre une décharge."
+                                   Style="{StaticResource CardDetail}" Margin="0,6,0,0" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- Raccourcis discrets -->
+            <TextBlock FontSize="13" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                <Hyperlink Command="{Binding OpenCommand}" CommandParameter="{x:Static vm:AppPage.History}">Historique</Hyperlink>
+                <Run Text="  ·  " />
+                <Hyperlink Command="{Binding OpenCommand}" CommandParameter="{x:Static vm:AppPage.Trips}">Trajets</Hyperlink>
+                <Run Text="  ·  " />
+                <Hyperlink Command="{Binding OpenCommand}" CommandParameter="{x:Static vm:AppPage.Ecus}">Tous les calculateurs</Hyperlink>
+                <Run Text="  ·  " />
+                <Hyperlink Command="{Binding OpenCommand}" CommandParameter="{x:Static vm:AppPage.Connection}">Détails de la connexion</Hyperlink>
+            </TextBlock>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

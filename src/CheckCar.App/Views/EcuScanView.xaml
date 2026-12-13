@@ -72,16 +72,23 @@
                 <Border Style="{StaticResource Card}" Padding="20"
                         Visibility="{Binding HasScanned, Converter={StaticResource InverseBoolToVisibility}}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="Comment ça marche" />
-                        <TextBlock TextWrapping="Wrap" LineHeight="20">
-                            <Run Text="1. CheckCar appelle une à une les adresses où se trouvent habituellement les calculateurs de la marque et note ceux qui répondent." />
-                            <LineBreak />
-                            <Run Text="2. Il lit ensuite les codes défaut de chacun, et quand c'est possible sa référence et sa version de logiciel." />
-                            <LineBreak />
-                            <Run Text="3. Vous pouvez effacer les codes d'un calculateur précis une fois la panne réparée." />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource Muted}" Margin="0,10,0,0"
-                                   Text="Fonctionne sur les véhicules en CAN (la plupart depuis 2008). La recherche ne fait que lire : rien n'est modifié dans les calculateurs." />
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="Scanner tous les calculateurs" />
+                        <TextBlock TextWrapping="Wrap"
+                                   Text="Lit les codes défaut de l'ABS, des airbags, de l'habitacle et des autres calculateurs CAN (la recherche ne modifie rien dans le véhicule)." />
+                        <Expander Header="Comment ça marche ?" Margin="0,10,0,0"
+                                  Background="Transparent" BorderThickness="0" Padding="0">
+                            <StackPanel Margin="0,6,0,0">
+                                <TextBlock TextWrapping="Wrap" LineHeight="20">
+                                    <Run Text="1. CheckCar appelle une à une les adresses où se trouvent habituellement les calculateurs de la marque et note ceux qui répondent." />
+                                    <LineBreak />
+                                    <Run Text="2. Il lit ensuite les codes défaut de chacun, et quand c'est possible sa référence et sa version de logiciel." />
+                                    <LineBreak />
+                                    <Run Text="3. Vous pouvez effacer les codes d'un calculateur précis une fois la panne réparée." />
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0"
+                                           Text="Fonctionne sur les véhicules en CAN (la plupart depuis 2008)." />
+                            </StackPanel>
+                        </Expander>
                     </StackPanel>
                 </Border>
 
@@ -187,11 +194,16 @@
                 </ItemsControl>
 
                 <!-- Légende -->
-                <TextBlock Style="{StaticResource CardDetail}" Margin="0,4,12,12"
-                           Visibility="{Binding HasScanned, Converter={StaticResource BoolToVisibility}}">
-                    <Run FontWeight="SemiBold" Text="À savoir :" />
-                    <Run Text="« présent » = le défaut est là en ce moment ; « mémorisé, plus présent » = il a eu lieu puis a disparu. Un nom « probable » est déduit de l'adresse habituelle de la marque. Les codes constructeur (B1xxx, C1xxx, U1xxx…) n'ont parfois qu'une description générique : la documentation de la marque peut être nécessaire." />
-                </TextBlock>
+                <StackPanel Margin="0,4,12,12"
+                            Visibility="{Binding HasScanned, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource CardDetail}" Margin="0"
+                               Text="« présent » = défaut actif en ce moment ; « mémorisé, plus présent » = défaut ancien." />
+                    <Expander Header="À savoir" Margin="0,4,0,0"
+                              Background="Transparent" BorderThickness="0" Padding="0">
+                        <TextBlock Style="{StaticResource CardDetail}" Margin="0,4,0,0"
+                                   Text="Un nom « probable » est déduit de l'adresse habituelle de la marque. Les codes constructeur (B1xxx, C1xxx, U1xxx…) n'ont parfois qu'une description générique : la documentation de la marque peut être nécessaire." />
+                    </Expander>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </Grid>

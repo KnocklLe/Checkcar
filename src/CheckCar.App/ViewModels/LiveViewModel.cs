@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Windows.Data;
 using CheckCar.App.Controls;
 using CheckCar.App.Services;
 using CheckCar.Core.Live;
@@ -93,10 +94,24 @@ public sealed partial class LiveViewModel : ObservableObject
 
     public LiveViewModel()
     {
+        FilteredAvailable = CollectionViewSource.GetDefaultView(Available);
+        FilteredAvailable.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LivePidViewModel.Group)));
+        FilteredAvailable.Filter = MatchesFilter;
         _session.PropertyChanged += OnSessionChanged;
     }
 
     public ObservableCollection<LivePidViewModel> Available { get; } = [];
+
+    /// <summary>Vue groupée et filtrée de Available (liée à la liste des mesures).</summary>
+    public ICollectionView FilteredAvailable { get; }
+
+    [ObservableProperty]
+    private string _filterText = "";
+
+    partial void OnFilterTextChanged(string value) => FilteredAvailable.Refresh();
+
+    /// <summary>Vrai si le véhicule connecté est un moteur diesel (masque le bouton « Test catalyseur » essence).</summary>
+    public bool IsDiesel => _session.Info?.Status?.IsCompressionIgnition == true;
 
     public ObservableCollection<LivePidViewModel> Selected { get; } = [];
 
@@ -173,6 +188,7 @@ public sealed partial class LiveViewModel : ObservableObject
         _history.Clear();
         Focused = null;
         PresetHint = null;
+        FilterText = "";
 
         foreach (var request in LiveDataReader.AvailableRequests(info))
             Available.Add(new LivePidViewModel(request, OnSelectionChanged));
@@ -182,7 +198,20 @@ public sealed partial class LiveViewModel : ObservableObject
             pid.IsSelected = true;
 
         HasNoPids = Available.Count == 0;
+        OnPropertyChanged(nameof(IsDiesel));
+        FilteredAvailable.Refresh();
         UpdateSelectionText();
+    }
+
+    private bool MatchesFilter(object obj)
+    {
+        if (string.IsNullOrWhiteSpace(FilterText))
+            return true;
+        if (obj is not LivePidViewModel pid)
+            return false;
+        var term = FilterText.Trim();
+        return Fr.CompareInfo.IndexOf(pid.Name, term, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0
+               || Fr.CompareInfo.IndexOf(pid.Group, term, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
     }
 
     private void OnSelectionChanged(LivePidViewModel pid)
@@ -544,6 +573,12 @@ public sealed partial class LiveViewModel : ObservableObject
 
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(VehicleSession.Info))
+        {
+            OnPropertyChanged(nameof(IsDiesel));
+            return;
+        }
+
         if (e.PropertyName != nameof(VehicleSession.Service))
             return;
 
@@ -556,7 +591,9 @@ public sealed partial class LiveViewModel : ObservableObject
         _clock.Reset();
         _builtFor = null;
         Focused = null;
+        FilterText = "";
         StatusText = ErrorMessage = null;
+        OnPropertyChanged(nameof(IsDiesel));
         StartCommand.NotifyCanExecuteChanged();
     }
 }

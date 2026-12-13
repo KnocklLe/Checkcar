@@ -35,11 +35,24 @@ public sealed partial class ConnectionViewModel : ObservableObject
 
     private readonly VehicleSession _session = VehicleSession.Current;
     private CancellationTokenSource? _cts;
+    private SavedConnection? _savedConnection;
+    private int? _lastUsedBaudRate;
 
     public ConnectionViewModel()
     {
         RefreshPorts();
-        SelectedKind = Ports.Count > 0 ? ConnectionKind.Serial : ConnectionKind.Simulator;
+
+        _savedConnection = ConnectionPreferences.Load();
+        if (_savedConnection is not null)
+        {
+            ApplySavedConnection(_savedConnection);
+            _isManualExpanded = false;
+        }
+        else
+        {
+            SelectedKind = Ports.Count > 0 ? ConnectionKind.Serial : ConnectionKind.Simulator;
+            _isManualExpanded = true;
+        }
 
         // Le voyant moteur change après un effacement des codes : on garde la carte à jour.
         _session.PropertyChanged += (_, e) =>
@@ -51,6 +64,45 @@ public sealed partial class ConnectionViewModel : ObservableObject
 
     /// <summary>Demande d'ouverture de la page « Codes défaut ».</summary>
     public event Action? ShowDtcRequested;
+
+    // ------------------------------------------------------------------ connexion mémorisée
+
+    public bool HasSavedConnection => _savedConnection is not null;
+
+    public string? SavedConnectionTitle => _savedConnection switch
+    {
+        { Kind: ConnectionKind.Serial, PortName: { } port } => $"Adaptateur USB/Bluetooth · {port}",
+        { Kind: ConnectionKind.Wifi, Host: { } host } => $"Adaptateur WiFi · {host}",
+        _ => null,
+    };
+
+    public string? SavedConnectionDetail
+    {
+        get
+        {
+            if (_savedConnection is not { } saved)
+                return null;
+
+            var parts = new List<string>();
+            if (saved.Kind == ConnectionKind.Serial && saved.BaudRate is { } baud)
+                parts.Add($"{baud.ToString("N0", Fr)} bauds");
+            else if (saved.Kind == ConnectionKind.Wifi && saved.Port is { } port)
+                parts.Add($"port {port}");
+
+            if (!string.IsNullOrWhiteSpace(saved.VehicleLabel))
+                parts.Add(saved.VehicleLabel);
+
+            return parts.Count > 0 ? string.Join(" · ", parts) : null;
+        }
+    }
+
+    /// <summary>Volet « Autre adaptateur ou simulateur » : ouvert par défaut au premier lancement, replié si une connexion rapide existe.</summary>
+    [ObservableProperty]
+    private bool _isManualExpanded = true;
+
+    /// <summary>Vérification de l'adaptateur : dépliée seulement si l'adaptateur a des limitations.</summary>
+    [ObservableProperty]
+    private bool _isAdapterCheckExpanded;
 
     // ------------------------------------------------------------------ paramètres de connexion
 
@@ -87,19 +139,21 @@ public sealed partial class ConnectionViewModel : ObservableObject
     // ------------------------------------------------------------------ état
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(CancelCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(QuickConnectCommand), nameof(DetectAdapterCommand),
+        nameof(DisconnectCommand), nameof(CancelCommand))]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
     private bool _isBusy;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(QuickConnectCommand), nameof(DetectAdapterCommand),
+        nameof(DisconnectCommand))]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
     private bool _isConnected;
 
     public bool IsIdle => !IsBusy && !IsConnected;
 
     [ObservableProperty]
-    private string? _statusMessage = "Branchez l'adaptateur sur la prise OBD, mettez le contact, puis cliquez sur « Se connecter ».";
+    private string? _statusMessage;
 
     [ObservableProperty]
     private string? _errorMessage;
@@ -134,58 +188,67 @@ public sealed partial class ConnectionViewModel : ObservableObject
         foreach (var port in SerialPortDiscovery.ListPorts())
             Ports.Add(port);
 
-        SelectedPort = Ports.FirstOrDefault(p => p.PortName == previous) ?? Ports.FirstOrDefault();
+        SelectedPort = Ports.FirstOrDefault(p => string.Equals(p.PortName, previous, StringComparison.OrdinalIgnoreCase))
+                       ?? Ports.FirstOrDefault();
         SelectedBaud ??= BaudOptions[0];
+        DetectAdapterCommand.NotifyCanExecuteChanged();
     }
 
     private bool CanConnect() => !IsBusy && !IsConnected;
 
     [RelayCommand(CanExecute = nameof(CanConnect))]
-    private async Task ConnectAsync()
+    private Task ConnectAsync() => ConnectCoreAsync(CreateTransportAsync, expandManualOnFailure: false);
+
+    private bool CanQuickConnect() => CanConnect() && HasSavedConnection;
+
+    [RelayCommand(CanExecute = nameof(CanQuickConnect))]
+    private async Task QuickConnectAsync()
     {
+        if (_savedConnection is not { } saved)
+            return;
+
         ErrorMessage = null;
-        IsBusy = true;
-        _cts = new CancellationTokenSource();
-        var ct = _cts.Token;
-        IObdTransport? transport = null;
-
-        try
+        if (saved.Kind == ConnectionKind.Serial)
         {
-            transport = await CreateTransportAsync(ct);
-            AddLog($"--- Connexion via {transport.Description}");
+            RefreshPorts();
+            var match = Ports.FirstOrDefault(p =>
+                string.Equals(p.PortName, saved.PortName, StringComparison.OrdinalIgnoreCase));
+            if (match is null)
+            {
+                ErrorMessage = $"L'adaptateur n'est pas branché (port {saved.PortName} introuvable). Branchez-le ou choisissez un autre adaptateur.";
+                IsManualExpanded = true;
+                return;
+            }
 
-            var service = new ObdService(transport);
-            service.Elm.Exchange += OnExchange;
+            SelectedKind = ConnectionKind.Serial;
+            SelectedPort = match;
+            SelectedBaud = BaudOptions.FirstOrDefault(b => b.Value == saved.BaudRate) ?? BaudOptions[0];
+        }
+        else if (saved.Kind == ConnectionKind.Wifi)
+        {
+            SelectedKind = ConnectionKind.Wifi;
+            if (!string.IsNullOrWhiteSpace(saved.Host))
+                WifiHost = saved.Host;
+            if (saved.Port is > 0 and <= 65535)
+                WifiPort = saved.Port.Value.ToString(CultureInfo.InvariantCulture);
+        }
 
-            var progress = new Progress<string>(msg => StatusMessage = msg);
-            var info = await service.ConnectAsync(progress, ct);
+        await ConnectCoreAsync(CreateTransportAsync, expandManualOnFailure: true);
+    }
 
-            ShowResults(info);
-            _session.Attach(service, info);
-            IsConnected = true;
-            StatusMessage = $"Connecté au véhicule via {transport.Description}.";
-        }
-        catch (OperationCanceledException)
+    private bool CanDetectAdapter() => CanConnect() && Ports.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanDetectAdapter))]
+    private async Task DetectAdapterAsync()
+    {
+        RefreshPorts();
+        if (Ports.Count == 0)
         {
-            StatusMessage = "Connexion annulée.";
-            if (transport is not null)
-                await transport.DisposeAsync();
+            ErrorMessage = "Aucun port COM détecté. Branchez l'adaptateur puis cliquez sur « Actualiser ».";
+            return;
         }
-        catch (Exception ex) when (ex is ElmException or VehicleNotRespondingException or IOException
-                                       or InvalidOperationException or TimeoutException)
-        {
-            ErrorMessage = ex.Message;
-            StatusMessage = "Échec de la connexion.";
-            AddLog("!!! " + ex.Message);
-            if (transport is not null)
-                await transport.DisposeAsync();
-        }
-        finally
-        {
-            IsBusy = false;
-            _cts.Dispose();
-            _cts = null;
-        }
+
+        await ConnectCoreAsync(DetectAllPortsTransportAsync, expandManualOnFailure: false);
     }
 
     private bool CanCancel() => IsBusy;
@@ -221,6 +284,59 @@ public sealed partial class ConnectionViewModel : ObservableObject
     private void ClearLog() => Log.Clear();
 
     // ------------------------------------------------------------------ logique
+
+    private async Task ConnectCoreAsync(
+        Func<CancellationToken, Task<IObdTransport>> createTransport,
+        bool expandManualOnFailure)
+    {
+        ErrorMessage = null;
+        _lastUsedBaudRate = null;
+        IsBusy = true;
+        _cts = new CancellationTokenSource();
+        var ct = _cts.Token;
+        IObdTransport? transport = null;
+
+        try
+        {
+            transport = await createTransport(ct);
+            AddLog($"--- Connexion via {transport.Description}");
+
+            var service = new ObdService(transport);
+            service.Elm.Exchange += OnExchange;
+
+            var progress = new Progress<string>(msg => StatusMessage = msg);
+            var info = await service.ConnectAsync(progress, ct);
+
+            ShowResults(info);
+            _session.Attach(service, info);
+            IsConnected = true;
+            StatusMessage = $"Connecté via {transport.Description}.";
+            RememberConnectionIfReal(info);
+        }
+        catch (OperationCanceledException)
+        {
+            StatusMessage = "Connexion annulée.";
+            if (transport is not null)
+                await transport.DisposeAsync();
+        }
+        catch (Exception ex) when (ex is ElmException or VehicleNotRespondingException or IOException
+                                       or InvalidOperationException or TimeoutException)
+        {
+            ErrorMessage = ex.Message;
+            StatusMessage = null;
+            AddLog("!!! " + ex.Message);
+            if (expandManualOnFailure)
+                IsManualExpanded = true;
+            if (transport is not null)
+                await transport.DisposeAsync();
+        }
+        finally
+        {
+            IsBusy = false;
+            _cts.Dispose();
+            _cts = null;
+        }
+    }
 
     private async Task<IObdTransport> CreateTransportAsync(CancellationToken ct)
     {
@@ -263,9 +379,101 @@ public sealed partial class ConnectionViewModel : ObservableObject
                     baud = detected.BaudRate;
                 }
 
+                _lastUsedBaudRate = baud.Value;
                 return new SerialTransport(portName, baud.Value);
             }
         }
+    }
+
+    private async Task<IObdTransport> DetectAllPortsTransportAsync(CancellationToken ct)
+    {
+        var portNames = Ports.Select(p => p.PortName).ToList();
+        var progress = new Progress<string>(msg => StatusMessage = msg);
+        var detected = await SerialPortDiscovery.DetectAsync(portNames, progress, ct)
+            ?? throw new InvalidOperationException(
+                $"Aucun adaptateur n'a répondu sur {string.Join(", ", portNames)}. Vérifiez qu'il est branché et que le contact est mis.");
+
+        AddLog($"--- Adaptateur détecté sur {detected.PortName} à {detected.BaudRate} bauds : {detected.Version}");
+        SelectedKind = ConnectionKind.Serial;
+        SelectedPort = Ports.FirstOrDefault(p =>
+            string.Equals(p.PortName, detected.PortName, StringComparison.OrdinalIgnoreCase)) ?? SelectedPort;
+        SelectedBaud = BaudOptions.FirstOrDefault(b => b.Value == detected.BaudRate) ?? BaudOptions[0];
+        _lastUsedBaudRate = detected.BaudRate;
+
+        return new SerialTransport(detected.PortName, detected.BaudRate);
+    }
+
+    private void ApplySavedConnection(SavedConnection saved)
+    {
+        if (saved.Kind == ConnectionKind.Serial)
+        {
+            var match = Ports.FirstOrDefault(p =>
+                string.Equals(p.PortName, saved.PortName, StringComparison.OrdinalIgnoreCase));
+            SelectedKind = ConnectionKind.Serial;
+            if (match is not null)
+                SelectedPort = match;
+            SelectedBaud = BaudOptions.FirstOrDefault(b => b.Value == saved.BaudRate) ?? BaudOptions[0];
+        }
+        else if (saved.Kind == ConnectionKind.Wifi)
+        {
+            SelectedKind = ConnectionKind.Wifi;
+            if (!string.IsNullOrWhiteSpace(saved.Host))
+                WifiHost = saved.Host;
+            if (saved.Port is > 0 and <= 65535)
+                WifiPort = saved.Port.Value.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
+    private void RememberConnectionIfReal(VehicleConnectionInfo info)
+    {
+        if (SelectedKind is not (ConnectionKind.Serial or ConnectionKind.Wifi))
+            return;
+
+        var vehicleParts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(info.Vin?.Manufacturer))
+            vehicleParts.Add(info.Vin.Manufacturer);
+        if (info.Vin?.ModelYear is { } year)
+            vehicleParts.Add(year.ToString(Fr));
+        var vehicleLabel = vehicleParts.Count > 0 ? string.Join(" · ", vehicleParts) : null;
+
+        SavedConnection saved;
+        if (SelectedKind == ConnectionKind.Serial)
+        {
+            if (SelectedPort is not { } port)
+                return;
+            saved = new SavedConnection
+            {
+                Kind = ConnectionKind.Serial,
+                PortName = port.PortName,
+                PortDescription = port.FriendlyName,
+                BaudRate = _lastUsedBaudRate ?? SelectedBaud?.Value,
+                VehicleLabel = vehicleLabel,
+                SavedAt = DateTime.Now,
+            };
+        }
+        else
+        {
+            var host = WifiHost.Trim();
+            if (host.Length == 0)
+                return;
+            int? port = int.TryParse(WifiPort, NumberStyles.Integer, CultureInfo.InvariantCulture, out var p) ? p : null;
+            saved = new SavedConnection
+            {
+                Kind = ConnectionKind.Wifi,
+                Host = host,
+                Port = port,
+                VehicleLabel = vehicleLabel,
+                SavedAt = DateTime.Now,
+            };
+        }
+
+        ConnectionPreferences.Save(saved);
+        _savedConnection = saved;
+        OnPropertyChanged(nameof(HasSavedConnection));
+        OnPropertyChanged(nameof(SavedConnectionTitle));
+        OnPropertyChanged(nameof(SavedConnectionDetail));
+        QuickConnectCommand.NotifyCanExecuteChanged();
+        IsManualExpanded = false;
     }
 
     private void ShowResults(VehicleConnectionInfo info)
@@ -299,6 +507,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
         ProtocolText = info.Protocol.DisplayName();
         AdapterText = info.AdapterVersion ?? "Adaptateur inconnu";
         Adapter = info.Adapter;
+        IsAdapterCheckExpanded = info.Adapter is { Verdict: not AdapterVerdict.Good };
 
         Ecus.Clear();
         foreach (var ecu in info.Ecus)
@@ -333,6 +542,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
         MilOn = false;
         BatteryLevel = BatteryLevel.Unknown;
         Adapter = null;
+        IsAdapterCheckExpanded = false;
         Ecus.Clear();
     }
 
