@@ -16,6 +16,16 @@ public sealed class ReportSummary(CheckupReport report)
 
     public CheckupReport Report => report;
 
+    /// <summary>Liens entre les codes (cause commune, ordre de réparation).</summary>
+    public IReadOnlyList<CrossFinding> CrossFindings { get; } = CrossDiagnosis.Analyze(report);
+
+    public bool HasCrossFindings => CrossFindings.Count > 0;
+
+    /// <summary>Comparaisons avec la référence « bon état » et avec un check-up précédent du même véhicule.</summary>
+    public IReadOnlyList<ComparisonSummary> Comparisons { get; init; } = [];
+
+    public bool HasComparisons => Comparisons.Count > 0;
+
     public CheckupVerdict Verdict => report.Verdict;
 
     public string VerdictTitle => report.VerdictTitle;
@@ -102,4 +112,36 @@ public sealed class ReportSummary(CheckupReport report)
         Add("Protocole", v.Protocol);
         return facts;
     }
+}
+
+/// <summary>Une comparaison de deux check-ups, prête à afficher.</summary>
+public sealed class ComparisonSummary(CheckupComparison comparison)
+{
+    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+
+    public CheckupComparison Comparison => comparison;
+
+    public string Heading => comparison.Kind == ComparisonKind.Reference
+        ? $"Par rapport à la référence « bon état » du {comparison.Before.Date.ToString("d MMMM yyyy", Fr)}"
+        : $"Suivi depuis le check-up du {comparison.Before.Date.ToString("d MMMM yyyy", Fr)}";
+
+    public FindingLevel Level => comparison.Level;
+
+    public string Title => comparison.Title;
+
+    public string Summary => comparison.Summary;
+
+    public IReadOnlyList<CheckupFinding> Findings => comparison.Findings;
+
+    public IReadOnlyList<CodeChange> Codes => comparison.Codes;
+
+    public bool HasCodes => Codes.Count > 0;
+
+    public IReadOnlyList<MeasureChange> Measures => comparison.Measures;
+
+    public bool HasMeasures => Measures.Count > 0;
+
+    public IReadOnlyList<string> Notes => comparison.Notes;
+
+    public bool HasNotes => Notes.Count > 0;
 }

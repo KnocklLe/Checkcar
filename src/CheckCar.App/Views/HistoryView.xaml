@@ -70,7 +70,17 @@
                                            VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,5,0,0"
                                            Fill="{Binding Verdict, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
                                 <StackPanel Grid.Column="1">
-                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Right" CornerRadius="4" Padding="6,1" Margin="6,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}"
+                                                Visibility="{Binding IsReference, Converter={StaticResource BoolToVisibility}}"
+                                                ToolTip="Référence « bon état » : les autres check-ups de ce véhicule y sont comparés">
+                                            <TextBlock Text="Référence" FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource OkTextBrush}" />
+                                        </Border>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
                                     <TextBlock FontSize="12" Margin="0,1,0,0">
                                         <Run Text="{Binding DateText, Mode=OneWay}"
                                              Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -114,9 +124,17 @@
                     <Button Content="Exporter en PDF…" MinWidth="150" Margin="0,0,8,0"
                             Style="{DynamicResource AccentButtonStyle}" Command="{Binding ExportPdfCommand}"
                             ToolTip="Enregistre le rapport complet en PDF, puis l'ouvre" />
+                    <Button Content="{Binding ReferenceLabel}" Command="{Binding ToggleReferenceCommand}" Margin="0,0,8,0"
+                            ToolTip="La référence « bon état » sert de point de comparaison aux check-ups suivants du même véhicule" />
                     <Button Content="Supprimer…" Command="{Binding DeleteCommand}"
                             ToolTip="Place ce check-up dans la Corbeille de Windows" />
                 </StackPanel>
+                <DockPanel Margin="0,0,0,10" Visibility="{Binding CanCompare, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="Comparer avec" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox ItemsSource="{Binding CompareOptions}" SelectedItem="{Binding CompareWith}" DisplayMemberPath="Text"
+                              MinWidth="320" HorizontalAlignment="Left"
+                              ToolTip="Suivi après réparation : comparez avec le check-up fait avant la réparation" />
+                </DockPanel>
                 <TextBlock TextWrapping="Wrap" Text="{Binding StatusMessage}" Margin="0,0,0,10"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}" />

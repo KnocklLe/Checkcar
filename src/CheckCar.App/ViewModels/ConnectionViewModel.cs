@@ -81,6 +81,9 @@ public sealed partial class ConnectionViewModel : ObservableObject
     [ObservableProperty]
     private bool _simulateCheapAdapter;
 
+    [ObservableProperty]
+    private bool _simulateDiesel;
+
     // ------------------------------------------------------------------ état
 
     [ObservableProperty]
@@ -229,6 +232,8 @@ public sealed partial class ConnectionViewModel : ObservableObject
                 sim.Emulator.VehicleResponds = !SimulateIgnitionOff;
                 if (SimulateCheapAdapter)
                     sim.Emulator.ImitateCheapClone();
+                if (SimulateDiesel)
+                    sim.Emulator.Vehicle.UseDieselScenario();
                 return sim;
             }
 

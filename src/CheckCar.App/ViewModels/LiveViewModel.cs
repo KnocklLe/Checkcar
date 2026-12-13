@@ -172,6 +172,7 @@ public sealed partial class LiveViewModel : ObservableObject
         Selected.Clear();
         _history.Clear();
         Focused = null;
+        PresetHint = null;
 
         foreach (var request in LiveDataReader.AvailableRequests(info))
             Available.Add(new LivePidViewModel(request, OnSelectionChanged));
@@ -202,6 +203,46 @@ public sealed partial class LiveViewModel : ObservableObject
         if (Focused is null && pid.IsSelected)
             Focus(pid);
         UpdateSelectionText();
+    }
+
+    /// <summary>Conseil affiché sous les boutons de sélection rapide (après un clic).</summary>
+    [ObservableProperty]
+    private string? _presetHint;
+
+    /// <summary>Coche d'un clic les mesures utiles à l'analyse d'un trajet, ou au test rapide du catalyseur.</summary>
+    [RelayCommand]
+    private void UsePreset(string? preset)
+    {
+        if (Available.Count == 0)
+            return;
+
+        ErrorMessage = null;
+        if (preset == "catalyst")
+        {
+            if (_session.Info?.Status?.IsCompressionIgnition == true)
+            {
+                PresetHint = "Moteur diesel : ce test rapide concerne les moteurs essence (sondes lambda classiques). " +
+                             "Pour un diesel, utilisez « Pour l'analyse » : filtre à particules, turbo et vanne EGR.";
+                return;
+            }
+
+            if (!Available.Any(p => p.Definition.Pid == 0x14) || !Available.Any(p => p.Definition.Pid == 0x15))
+            {
+                PresetHint = "Ce véhicule ne donne pas les sondes lambda amont et aval « classiques » (0 à 1 V) : " +
+                             "le test rapide du catalyseur n'est pas possible. L'autotest du catalyseur reste visible dans le check-up.";
+                return;
+            }
+        }
+
+        var wanted = preset == "catalyst" ? TripAnalyzer.CatalystPids : TripAnalyzer.RecommendedPids;
+        foreach (var pid in Available)
+            pid.IsSelected = wanted.Contains(pid.Definition.Pid);
+
+        PresetHint = preset == "catalyst"
+            ? "5 mesures cochées pour lire les sondes vite. Moteur chaud, enregistrez un trajet avec au moins une minute " +
+              "à vitesse stable (50 à 90 km/h), puis ouvrez-le dans « Trajets »."
+            : $"{Selected.Count} mesures cochées. Enregistrez un trajet d'au moins 20 minutes (démarrage à froid, ville, route, " +
+              "un arrêt moteur tournant), puis ouvrez-le dans « Trajets » pour l'analyse.";
     }
 
     private void UpdateSelectionText() =>
@@ -271,7 +312,8 @@ public sealed partial class LiveViewModel : ObservableObject
         var vin = _session.Info?.Vin;
         var title = string.Join(" · ", new[] { vin?.Manufacturer, vin?.ModelYear?.ToString() }.Where(s => s is not null));
         _recorder = new TripRecorder(title.Length > 0 ? title : "Véhicule non identifié", vin?.Vin,
-            typeof(LiveViewModel).Assembly.GetName().Version?.ToString(3) ?? "");
+            typeof(LiveViewModel).Assembly.GetName().Version?.ToString(3) ?? "",
+            _session.Info?.Status?.IsCompressionIgnition);
         // Les autres pages sont verrouillées pendant l'enregistrement : la lecture continue sans interruption.
         _recordingLock = _session.Reserve("Enregistrement du trajet");
         IsRecording = true;

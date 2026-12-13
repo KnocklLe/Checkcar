@@ -216,6 +216,14 @@ public static class CheckupAnalyzer
                 > 10 => m with { Level = FindingLevel.Warning, Comment = TrimComment(m.Average) },
                 _ => m with { Level = FindingLevel.Ok, Comment = "Normale" },
             },
+            // Pression différentielle du filtre à particules (diesel), relevée au ralenti pendant le check-up.
+            0x7A => m.Average switch
+            {
+                > 40 => m with { Level = FindingLevel.Warning, Comment = "Élevée au ralenti : filtre chargé ou colmaté" },
+                > 20 => m with { Level = FindingLevel.Info, Comment = "Un peu élevée (normal avant une régénération)" },
+                < -5 => m with { Level = FindingLevel.Info, Comment = "Négative : capteur ou durites à contrôler" },
+                _ => m with { Level = FindingLevel.Ok, Comment = "Normale" },
+            },
             _ => m,
         };
     }
@@ -261,6 +269,45 @@ public static class CheckupAnalyzer
 
         if (trims.Count == 0 && measures.Any(m => m.Pid is 0x07 or 0x09))
             findings.Add(new(FindingLevel.Ok, "Richesse correcte", "Les corrections de mélange restent dans la normale (±10 %)."));
+
+        AddDieselFindings(r, measures, coolant, findings);
+    }
+
+    /// <summary>
+    /// Filtre à particules : jugé au ralenti moteur chaud s'il est lisible ; sinon, on dit clairement que la voiture
+    /// ne donne pas cette mesure par l'OBD standard.
+    /// </summary>
+    private static void AddDieselFindings(CheckupReport r, List<ReportMeasure> measures, ReportMeasure? coolant, List<CheckupFinding> findings)
+    {
+        if (r.Readiness is not { Diesel: true })
+            return;
+
+        var dpf = measures.FirstOrDefault(m => m.Pid == 0x7A);
+        if (dpf is null)
+        {
+            findings.Add(new(FindingLevel.Info, "Filtre à particules non lisible par l'OBD standard",
+                "Cette voiture ne donne pas la pression de son filtre à particules par l'OBD standard. Pour connaître sa charge en suie, " +
+                "il faut un outil de la marque (VCDS ou OBDeleven pour VW, Diagbox pour PSA…)."));
+            return;
+        }
+
+        var idle = measures.FirstOrDefault(m => m.Pid == 0x0C) is { Average: < 1000 };
+        if (coolant is not { Average: >= 70 } || !idle || dpf.Level is null)
+        {
+            findings.Add(new(FindingLevel.Info, $"Filtre à particules : {dpf.AverageText}",
+                "À juger moteur chaud (70 °C ou plus) et au ralenti : refaites le check-up dans ces conditions."));
+            return;
+        }
+
+        findings.Add(dpf.Level switch
+        {
+            FindingLevel.Warning => new(FindingLevel.Warning, $"Filtre à particules chargé ({dpf.AverageText} au ralenti)",
+                "Normal : 3 à 15 mbar au ralenti moteur chaud. Faites un trajet de 20 minutes à plus de 60 km/h pour lancer une régénération, " +
+                "puis refaites le check-up ; si la valeur reste haute, faites lire la charge en suie avec un outil de la marque."),
+            FindingLevel.Info => new(FindingLevel.Info, $"Filtre à particules un peu chargé ({dpf.AverageText} au ralenti)",
+                "Normal juste avant une régénération ; à recontrôler après un long trajet."),
+            _ => new(FindingLevel.Ok, $"Filtre à particules normal ({dpf.AverageText} au ralenti)", "Pression différentielle normale au ralenti moteur chaud."),
+        });
     }
 
     private static string Plural(int n, string singular, string plural) =>

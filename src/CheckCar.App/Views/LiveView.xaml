@@ -81,6 +81,16 @@
                         <TextBlock Text="Mesures du véhicule" FontSize="15" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding SelectionText}" Style="{StaticResource CardDetail}" />
                         <TextBlock Style="{StaticResource CardDetail}" Text="Moins de mesures = actualisation plus rapide." />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Pour l'analyse" Command="{Binding UsePresetCommand}" CommandParameter="trip"
+                                    Padding="10,4" Margin="0,0,6,0"
+                                    ToolTip="Coche les mesures utiles à l'analyse automatique d'un trajet (celles que la voiture donne)" />
+                            <Button Content="Test catalyseur" Command="{Binding UsePresetCommand}" CommandParameter="catalyst"
+                                    Padding="10,4"
+                                    ToolTip="Coche seulement 5 mesures pour lire les sondes lambda assez vite" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource CardDetail}" Text="{Binding PresetHint}" Margin="0,6,0,0"
+                                   Visibility="{Binding PresetHint, Converter={StaticResource NullToVisibility}}" />
                     </StackPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,0,8,12">
                         <ItemsControl ItemsSource="{Binding Source={StaticResource PidGroups}}">

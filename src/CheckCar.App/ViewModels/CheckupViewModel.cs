@@ -172,14 +172,28 @@ public sealed partial class CheckupViewModel : ObservableObject
             StatusMessage = $"{(report.Purchase is null ? "Check-up" : "Contrôle avant achat")} terminé à {report.Date:HH'h'mm}" +
                             (incomplete == 0 ? "." : $", {Plural(incomplete, "étape n'a pas pu être lue", "étapes n'ont pas pu être lues")}.");
 
+            string? savedPath = null;
             try
             {
-                await Task.Run(() => _history.Save(report));
+                savedPath = await Task.Run(() => _history.Save(report));
                 StatusMessage += " Enregistré dans l'historique.";
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 ErrorMessage = "Le check-up n'a pas pu être enregistré dans l'historique : " + ex.Message;
+            }
+
+            // Comparaison d'office avec la référence « bon état » et le check-up précédent du même véhicule.
+            try
+            {
+                var comparisons = await Task.Run(() =>
+                    CheckupComparer.Automatic(report, savedPath, _history.List(), new CheckupReferenceStore()));
+                if (comparisons.Count > 0)
+                    Summary = new ReportSummary(report) { Comparisons = comparisons.Select(c => new ComparisonSummary(c)).ToList() };
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // L'historique est illisible : le bilan reste affiché sans comparaison.
             }
         }
         catch (OperationCanceledException)

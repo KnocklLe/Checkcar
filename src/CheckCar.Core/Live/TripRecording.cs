@@ -34,6 +34,9 @@ public sealed class TripRecording
 
     public string AppVersion { get; init; } = "";
 
+    /// <summary>Moteur diesel (d'après le calculateur) ; null si inconnu (anciens trajets).</summary>
+    public bool? Diesel { get; init; }
+
     public IReadOnlyList<TripChannel> Channels { get; init; } = [];
 
     public IReadOnlyList<TripSample> Samples { get; init; } = [];
@@ -171,6 +174,35 @@ public sealed class TripSummary
             : $"{span.Seconds} s";
     }
 
+    /// <summary>Tensions relevées moteur tournant (plus de 500 tr/min depuis au moins 5 s).</summary>
+    private static List<double> RunningVoltages(TripRecording trip)
+    {
+        var rpm = trip.IndexOf(0x0C);
+        var volt = trip.IndexOf(0x42);
+        var result = new List<double>();
+        if (rpm < 0 || volt < 0)
+            return result;
+
+        double? runningSince = null;
+        double? lastRpm = null;
+        foreach (var s in trip.Samples)
+        {
+            if (rpm < s.Values.Length && s.Values[rpm] is { } r)
+                lastRpm = r;
+            if (lastRpm is not > 500)
+            {
+                runningSince = null;
+                continue;
+            }
+
+            runningSince ??= s.Seconds;
+            if (s.Seconds - runningSince >= 5 && volt < s.Values.Length && s.Values[volt] is { } v)
+                result.Add(v);
+        }
+
+        return result;
+    }
+
     internal static TripSummary From(TripRecording trip)
     {
         var stats = new List<TripChannelStats>();
@@ -208,12 +240,13 @@ public sealed class TripSummary
         var alerts = new List<string>();
         if (Stat(0x05) is { Max: >= 108 } coolant)
             alerts.Add($"Température moteur montée à {coolant.Channel.FormatWithUnit(coolant.Max)} : surveillez le refroidissement.");
-        if (Stat(0x42) is { } voltage && Stat(0x0C) is { Max: > 500 })
+        if (Stat(0x42) is { } voltage && RunningVoltages(trip) is { Count: > 0 } running)
         {
-            if (voltage.Max > 15.2)
-                alerts.Add($"Tension jusqu'à {voltage.Channel.FormatWithUnit(voltage.Max)} : régulateur de charge à vérifier.");
-            if (voltage.Min < 12.0)
-                alerts.Add($"Tension descendue à {voltage.Channel.FormatWithUnit(voltage.Min)} : batterie ou alternateur à vérifier.");
+            // Seulement moteur tournant, hors démarrage : la chute au démarreur (vers 10 V) est normale.
+            if (running.Max() > 15.2)
+                alerts.Add($"Tension jusqu'à {voltage.Channel.FormatWithUnit(running.Max())} : régulateur de charge à vérifier.");
+            if (running.Min() < 12.0)
+                alerts.Add($"Tension descendue à {voltage.Channel.FormatWithUnit(running.Min())} moteur tournant : batterie ou alternateur à vérifier.");
         }
 
         if (Stat(0x07) is { } trim && Math.Abs(trim.Average) > 10)
@@ -238,7 +271,7 @@ public sealed class TripSummary
 /// Enregistre un trajet relevé par relevé. Les mesures peuvent changer en cours de route
 /// (case cochée ou décochée) : chaque nouvelle mesure ajoute une colonne.
 /// </summary>
-public sealed class TripRecorder(string vehicleTitle, string? vin, string appVersion)
+public sealed class TripRecorder(string vehicleTitle, string? vin, string appVersion, bool? diesel = null)
 {
     /// <summary>Limite de sécurité : 4 heures à 10 relevés par seconde.</summary>
     public const int MaxSamples = 144_000;
@@ -280,6 +313,7 @@ public sealed class TripRecorder(string vehicleTitle, string? vin, string appVer
             VehicleTitle = vehicleTitle,
             Vin = vin,
             AppVersion = appVersion,
+            Diesel = diesel,
             Channels = channels,
             Samples = _samples
                 .Select(s => new TripSample(Math.Round(s.Seconds, 2),
@@ -318,6 +352,15 @@ public sealed class TripStore(string folder)
         for (var i = 2; File.Exists(path); i++)
             path = System.IO.Path.Combine(Folder, $"{baseName}_{i}.json");
 
+        File.WriteAllText(path, JsonSerializer.Serialize(trip, Json));
+        return path;
+    }
+
+    /// <summary>Enregistre sous un nom fixe (remplace le fichier s'il existe), pour les trajets de démonstration.</summary>
+    public string SaveAs(TripRecording trip, string name)
+    {
+        Directory.CreateDirectory(Folder);
+        var path = System.IO.Path.Combine(Folder, name + ".json");
         File.WriteAllText(path, JsonSerializer.Serialize(trip, Json));
         return path;
     }

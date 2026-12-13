@@ -36,6 +36,7 @@ public static class PidRegistry
     public const string GroupAirFuel = "Air et carburant";
     public const string GroupTemperatures = "Températures";
     public const string GroupEmissions = "Antipollution";
+    public const string GroupDiesel = "Diesel (FAP, turbo, EGR)";
     public const string GroupElectrical = "Électrique";
     public const string GroupCounters = "Compteurs";
 
@@ -44,6 +45,43 @@ public static class PidRegistry
     private static double Percent(byte[] d) => d[0] * 100.0 / 255;
     private static double Trim(byte[] d) => (d[0] - 128) * 100.0 / 128;
     private static double Temp(byte[] d) => d[0] - 40;
+
+    private static int Word(byte[] d, int i) => d[i] * 256 + d[i + 1];
+
+    private static bool Has(byte[] d, int bit) => (d[0] & (1 << bit)) != 0;
+
+    // Mesures diesel (SAE J1979) : plusieurs valeurs par PID, l'octet A dit lesquelles existent.
+    // On garde la valeur la plus utile ; NaN = la voiture ne la donne pas, la mesure est alors ignorée.
+    // Les valeurs impossibles (formule mal appliquée par un calculateur) sont écartées de la même façon.
+
+    /// <summary>PID 70 : pression réelle du turbo A (D-E) moins la pression demandée (B-C), 1/32 kPa.</summary>
+    private static double BoostDeviation(byte[] d)
+    {
+        if (!Has(d, 0) || !Has(d, 1))
+            return double.NaN;
+        var commanded = Word(d, 1) / 32.0;
+        var actual = Word(d, 3) / 32.0;
+        return commanded is > 0 and < 600 && actual is > 0 and < 600 ? actual - commanded : double.NaN;
+    }
+
+    /// <summary>PID 7A : pression différentielle du filtre à particules (B-C, signée, 0,01 kPa), affichée en mbar.</summary>
+    private static double DpfDelta(byte[] d)
+    {
+        if (!Has(d, 0))
+            return double.NaN;
+        var mbar = (short)Word(d, 1) * 0.1;
+        return mbar is > -100 and < 2000 ? mbar : double.NaN;
+    }
+
+    /// <summary>PID 7C : température d'entrée du filtre à particules (B-C), ou de sortie (D-E) à défaut, 0,1 °C − 40.</summary>
+    private static double DpfTemperature(byte[] d)
+    {
+        var index = Has(d, 0) ? 1 : Has(d, 1) ? 3 : -1;
+        if (index < 0)
+            return double.NaN;
+        var celsius = Word(d, index) / 10.0 - 40;
+        return celsius < 1200 ? celsius : double.NaN;
+    }
 
     public static IReadOnlyList<PidDefinition> All { get; } =
     [
@@ -94,6 +132,11 @@ public static class PidRegistry
         new(0x2C, "Recirculation des gaz (EGR) commandée", "%", 1, Percent, 0, 100, 1, GroupEmissions, 10),
         new(0x2D, "Écart de recirculation des gaz (EGR)", "%", 1, Trim, -100, 100, 1, GroupEmissions, 10),
 
+        // Diesel
+        new(0x7A, "Pression différentielle du FAP", "mbar", 7, DpfDelta, -100, 2000, 0, GroupDiesel, 50),
+        new(0x7C, "Température du FAP", "°C", 9, DpfTemperature, -40, 1000, 0, GroupDiesel, 50),
+        new(0x70, "Écart de suralimentation (réelle − demandée)", "kPa", 10, BoostDeviation, -200, 200, 0, GroupDiesel, 20),
+
         // Électrique
         new(0x42, "Tension du calculateur (batterie)", "V", 2, d => Ab(d) / 1000, 0, 65.5, 2, GroupElectrical, 1),
         new(0x5B, "Charge de la batterie hybride", "%", 1, Percent, 0, 100, 0, GroupElectrical, 10),
@@ -118,5 +161,8 @@ public static class PidRegistry
 
     /// <summary>Ordre d'affichage des groupes.</summary>
     public static IReadOnlyList<string> Groups { get; } =
-        [GroupEngine, GroupAirFuel, GroupTemperatures, GroupEmissions, GroupElectrical, GroupCounters];
+        [GroupEngine, GroupAirFuel, GroupTemperatures, GroupEmissions, GroupDiesel, GroupElectrical, GroupCounters];
+
+    /// <summary>Mesures du filtre à particules et du turbo que l'OBD standard peut donner sur un diesel.</summary>
+    public static IReadOnlyList<byte> DieselPids { get; } = [0x7A, 0x7C, 0x70];
 }

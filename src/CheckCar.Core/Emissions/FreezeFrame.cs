@@ -4,7 +4,8 @@ using CheckCar.Core.Live;
 namespace CheckCar.Core.Emissions;
 
 /// <summary>Une valeur figée : la mesure au moment où le défaut a été enregistré.</summary>
-public sealed record FreezeFrameValue(byte Pid, string Name, string Text);
+/// <param name="Value">Valeur chiffrée (null pour un état comme la régulation de richesse).</param>
+public sealed record FreezeFrameValue(byte Pid, string Name, string Text, double? Value = null);
 
 /// <summary>
 /// Données figées (mode 02) : l'état du moteur enregistré par un calculateur au moment
@@ -36,7 +37,7 @@ public static class FreezeFrameDecoder
             return null;
 
         var value = def.Decode(data[..def.ByteCount].ToArray());
-        return new FreezeFrameValue(pid, def.Name, def.FormatWithUnit(value));
+        return double.IsFinite(value) ? new FreezeFrameValue(pid, def.Name, def.FormatWithUnit(value), value) : null;
     }
 
     /// <summary>PID 03 : boucle ouverte ou fermée (régulation par la sonde lambda).</summary>

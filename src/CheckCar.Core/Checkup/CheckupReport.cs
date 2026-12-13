@@ -116,12 +116,26 @@ public sealed record ReportReadiness
     public int IncompleteCount => Monitors.Count(m => !m.Complete);
 }
 
-public sealed record ReportValue(string Name, string Text);
+public sealed record ReportValue(string Name, string Text)
+{
+    /// <summary>PID de la mesure (absent des rapports d'avant la version 0.10).</summary>
+    public byte? Pid { get; init; }
+
+    /// <summary>Valeur chiffrée, pour le diagnostic croisé (absente des anciens rapports).</summary>
+    public double? Value { get; init; }
+}
 
 public sealed record ReportFreezeFrame(string Dtc, string Description, string Ecu, IReadOnlyList<ReportValue> Values);
 
 public sealed record ReportTest(string Monitor, string Test, string Value, string Limits, bool HasLimits, bool Passed)
 {
+    /// <summary>Valeur chiffrée et limites, pour suivre l'évolution d'un check-up à l'autre (absentes des anciens rapports).</summary>
+    public double? Number { get; init; }
+
+    public double? Min { get; init; }
+
+    public double? Max { get; init; }
+
     [JsonIgnore]
     public string StatusText => !HasLimits ? "Info" : Passed ? "Réussi" : "Hors limites";
 }

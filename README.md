@@ -67,6 +67,18 @@ Under each code (*Codes défaut* and *Tous les calculateurs* pages, check-up sum
 
 On **Données en direct** (live data), "Enregistrer un trajet" (record a trip) keeps every selected measurement (up to 4 hours); other pages are locked while recording, and the trip is saved when stopping, disconnecting or closing the app (`%LOCALAPPDATA%\CheckCar\Trajets`). The **Trajets** page (available without a car) shows a summary (duration, distance computed from speed, speeds, RPM, temperature, voltage, alerts) and **replays** the trip: playback ×1 to ×60, cursor, values at the chosen moment, sliding chart and overview, CSV export.
 
+## Smarter diagnosis
+
+Five tools that read the data together instead of one value at a time. The thresholds are cautious orders of magnitude (they vary from one engine to another): each result is a lead to confirm, not a verdict, and says what it is based on.
+
+- **Trip analysis** (*Trajets* page): every recorded trip is analysed automatically — warm-up and thermostat stuck open, overheating, charging while driving (smart alternators recognised, the cranking dip ignored), fuel trims at idle and under load (air leak, lean only under load, frozen MAF), catalyst (downstream O2 sensor copying the upstream one, needs at least 3 readings per second), turbo (boost under load, actual vs. requested), diesel particulate filter (differential pressure at warm idle, at 2,500–3,000 rpm stationary and under load, regeneration), EGR valve (actual vs. requested) and idle stability. What could not be checked is listed with the reason (measurement missing, trip too short…). On *Données en direct*, "Pour l'analyse" ticks the useful measurements the car supports, and "Test catalyseur" ticks only 5 so the O2 sensors are read fast enough. "Trajets de démo" adds 7 made-up trips (healthy petrol, thermostat, air leak, weak alternator, worn catalyst, healthy diesel with a regeneration, clogged DPF with weak turbo and sticking EGR) to try it without a car.
+- **Cross diagnosis** (check-up summary and PDF): trouble codes from every ECU, battery voltage and freeze frames read together to find a common cause and a repair order — power supply first (network codes with low voltage), shared 5 V sensor supply, lost communication pointing to the silent ECU, lean on both banks, sensor before catalyst, misfire and injector / coil / glow plug on the same cylinder, misfires before catalyst, engine fault before the DPF, DPF pressure sensor first, ABS wheel sensor cascade, old codes only, and the conditions when each fault was stored (cold engine, high load, low voltage).
+- **Diesel module**: three standard diesel measurements (SAE J1979 PIDs `70` boost actual minus requested, `7A` DPF differential pressure, `7C` DPF temperature), the DPF judged at warm idle in the check-up, and diesel rules in the trip analysis. Many diesels (VW group included) do not expose these values over standard OBD: CheckCar then says so clearly ("not readable over standard OBD", with the dealer-level tools that can) instead of guessing.
+- **Follow-up after repair** (*Historique* page and new check-ups): a check-up is compared with the previous one of the same vehicle (VIN, or plate if no VIN) when that one had faults: codes gone, still there or new, permanent codes waiting for the self-test to run again, warning light, monitors, distance since clearing. Verdict: repair validated / being validated / fault still present. "Comparer avec" picks any other check-up of the same car.
+- **"Good condition" reference**: "Utiliser comme référence (bon état)" marks a check-up made when the car was fine; later check-ups are compared with it — warm-idle fuel trims, air flow, manifold pressure (petrol), load, idle stability, DPF pressure, battery at rest, and how close each detailed self-test (mode 06) is to its limit. Measurements are only compared with the engine warm at idle in both check-ups. References are stored in `%LOCALAPPDATA%\CheckCar\references.json`.
+
+The simulator has a "Simuler un diesel" option (loaded DPF, slightly weak turbo, EGR and DPF codes) to try the diesel module.
+
 ## Battery and charging test
 
 The **Batterie et charge** page is a guided test, like at a garage, based on the voltage measured by the adapter (`AT RV`, OBD pin 16, wired straight to the battery, even with the ignition off):
@@ -123,7 +135,7 @@ dotnet test CheckCar.slnx
 - [x] **Phase 0**: solution, simulator, tests
 - [x] **Phase 1**: connection (COM / WiFi / demo), protocol detection, VIN, check-engine light, battery, ECUs, log
 - [x] **Phase 2**: confirmed / pending / permanent trouble codes, clearing with confirmation, 437 French descriptions (powertrain, chassis, body, network) (`src/CheckCar.Core/Dtc/dtc-fr.tsv`, editable)
-- [x] **Phase 3**: live data — 46 known measurements (`src/CheckCar.Core/Live/PidRegistry.cs`), grouped CAN requests (6 measurements per request, automatic fallback), tiles with sparklines, large chart with tooltip and table view, pause, CSV export (Excel, French format)
+- [x] **Phase 3**: live data — 49 known measurements (`src/CheckCar.Core/Live/PidRegistry.cs`), grouped CAN requests (6 measurements per request, automatic fallback), tiles with sparklines, large chart with tooltip and table view, pause, CSV export (Excel, French format)
 - [x] **Phase 4**: emissions tests — monitors since clearing and for this drive cycle (petrol and diesel), counters since clearing, freeze frame (mode 02), detailed results with limits (mode 06, CAN), copyable summary (`src/CheckCar.Core/Emissions`)
 - [x] **Phase 5**: one-click check-up, PDF report, history
 - [x] **Phase 6**: one-click Windows installer (Velopack), icon, version shown in the app
@@ -131,3 +143,4 @@ dotnet test CheckCar.slnx
 - [x] **Phase 8**: adapter check on connection (clone, refused commands, responsiveness), used-car pre-purchase check, help cards per trouble code, trip recording and replay, automatic updates (GitHub releases)
 - [x] **Phase 9**: guided battery, starting and alternator test (`src/CheckCar.Core/Electrical`)
 - [x] **Phase 10**: battery log (multimeter or adapter), parked-drain analysis with ranked hypotheses, guided drain search, six simulator scenarios
+- [x] **Phase 11**: automatic trip analysis (with demo trips), cross diagnosis of trouble codes, diesel module (DPF, boost, EGR), follow-up after repair and "good condition" reference (`src/CheckCar.Core/Live/TripAnalyzer.cs`, `src/CheckCar.Core/Checkup`)

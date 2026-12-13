@@ -10,8 +10,12 @@ using CommunityToolkit.Mvvm.Input;
 namespace CheckCar.App.ViewModels;
 
 /// <summary>Un check-up dans la liste de l'historique.</summary>
-public sealed class HistoryRow(HistoryEntry entry)
+public sealed partial class HistoryRow(HistoryEntry entry) : ObservableObject
 {
+    /// <summary>Check-up choisi comme référence « bon état » de ce véhicule.</summary>
+    [ObservableProperty]
+    private bool _isReference;
+
     private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
 
     public HistoryEntry Entry => entry;
@@ -64,13 +68,32 @@ public sealed class HistoryRow(HistoryEntry entry)
     }
 }
 
+/// <summary>Un choix de la liste « Comparer avec » (null : comparaison automatique).</summary>
+public sealed record CompareOption(string Text, HistoryRow? Row);
+
 /// <summary>Page « Historique » : check-ups enregistrés, détail, export PDF, suppression.</summary>
 public sealed partial class HistoryViewModel : ObservableObject
 {
+    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+
     private readonly CheckupHistory _history = new();
+    private readonly CheckupReferenceStore _references = new();
     private List<HistoryRow> _all = [];
 
     public ObservableCollection<HistoryRow> Entries { get; } = [];
+
+    /// <summary>Autres check-ups du même véhicule, pour le suivi après réparation.</summary>
+    public ObservableCollection<CompareOption> CompareOptions { get; } = [];
+
+    [ObservableProperty]
+    private CompareOption? _compareWith;
+
+    [ObservableProperty]
+    private bool _canCompare;
+
+    public string ReferenceLabel => Selected?.IsReference == true
+        ? "Ne plus utiliser comme référence"
+        : "Utiliser comme référence (bon état)";
 
     public string Folder => _history.Folder;
 
@@ -78,8 +101,8 @@ public sealed partial class HistoryViewModel : ObservableObject
     private string _filter = "";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelection))]
-    [NotifyCanExecuteChangedFor(nameof(ExportPdfCommand), nameof(DeleteCommand))]
+    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(ReferenceLabel))]
+    [NotifyCanExecuteChangedFor(nameof(ExportPdfCommand), nameof(DeleteCommand), nameof(ToggleReferenceCommand))]
     private HistoryRow? _selected;
 
     [ObservableProperty]
@@ -131,6 +154,7 @@ public sealed partial class HistoryViewModel : ObservableObject
             IsBusy = false;
         }
 
+        MarkReferences();
         ApplyFilter(selectedPath);
     }
 
@@ -138,8 +162,123 @@ public sealed partial class HistoryViewModel : ObservableObject
 
     partial void OnSelectedChanged(HistoryRow? value)
     {
-        Summary = value is null ? null : new ReportSummary(value.Report);
         StatusMessage = null;
+        _rebuilding = true;
+        try
+        {
+            CompareOptions.Clear();
+            if (value is not null)
+            {
+                CompareOptions.Add(new CompareOption("Automatique (référence et check-up précédent)", null));
+                foreach (var other in _all.Where(r => r != value && CheckupComparer.SameVehicle(r.Report, value.Report) == true))
+                {
+                    var text = $"Check-up du {other.Report.Date.ToString("dd/MM/yyyy · HH'h'mm", Fr)}"
+                               + (other.IsReference ? " (référence)" : "") + $" · {other.VerdictTitle.ToLowerInvariant()}";
+                    CompareOptions.Add(new CompareOption(text, other));
+                }
+            }
+
+            CanCompare = CompareOptions.Count > 1;
+            CompareWith = CompareOptions.FirstOrDefault();
+        }
+        finally
+        {
+            _rebuilding = false;
+        }
+
+        BuildSummary();
+    }
+
+    /// <summary>Vrai pendant la reconstruction de la liste « Comparer avec » (évite de recalculer le bilan à chaque ligne).</summary>
+    private bool _rebuilding;
+
+    partial void OnCompareWithChanged(CompareOption? value)
+    {
+        if (!_rebuilding)
+            BuildSummary();
+    }
+
+    /// <summary>Bilan du check-up choisi, avec la comparaison demandée (ou les comparaisons automatiques).</summary>
+    private void BuildSummary()
+    {
+        if (Selected is not { } row)
+        {
+            Summary = null;
+            return;
+        }
+
+        IReadOnlyList<CheckupComparison> comparisons;
+        try
+        {
+            comparisons = CompareWith?.Row is { } other
+                ? [CheckupComparer.Compare(other.Report, row.Report, other.IsReference ? ComparisonKind.Reference : ComparisonKind.Repair)]
+                : CheckupComparer.Automatic(row.Report, row.Entry.Path, _all.Select(r => r.Entry).ToList(), _references);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            comparisons = [];
+        }
+
+        Summary = new ReportSummary(row.Report) { Comparisons = comparisons.Select(c => new ComparisonSummary(c)).ToList() };
+    }
+
+    private void MarkReferences()
+    {
+        foreach (var row in _all)
+            row.IsReference = _references.IsReference(row.Entry);
+        OnPropertyChanged(nameof(ReferenceLabel));
+    }
+
+    /// <summary>Choisit (ou retire) ce check-up comme référence « bon état » du véhicule.</summary>
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private void ToggleReference()
+    {
+        if (Selected is not { } row)
+            return;
+
+        ErrorMessage = null;
+        if (CheckupComparer.VehicleKey(row.Report) is not { } key)
+        {
+            ErrorMessage = "Ce check-up n'a ni numéro de châssis ni immatriculation : impossible de le rattacher au véhicule.";
+            return;
+        }
+
+        try
+        {
+            if (row.IsReference)
+            {
+                _references.Remove(key);
+                StatusMessage = "Ce check-up n'est plus la référence du véhicule.";
+            }
+            else
+            {
+                if (row.Report.Verdict != CheckupVerdict.Good || !row.Report.EngineRunning)
+                {
+                    var answer = MessageBox.Show(
+                        "Une référence se fait quand la voiture va bien, moteur chaud au ralenti : les check-ups suivants " +
+                        "seront comparés à celui-ci.\n\n" +
+                        (row.Report.Verdict != CheckupVerdict.Good ? "Ce check-up signale des points à surveiller ou à traiter. " : "") +
+                        (!row.Report.EngineRunning ? "Le moteur ne tournait pas : les mesures ne pourront pas être comparées. " : "") +
+                        "\n\nL'utiliser quand même comme référence ?",
+                        "Référence « bon état »", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+                    if (answer != MessageBoxResult.Yes)
+                        return;
+                }
+
+                _references.Set(key, row.Entry.Path);
+                StatusMessage = "Référence enregistrée : les prochains check-ups de ce véhicule y seront comparés.";
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ErrorMessage = "Impossible d'enregistrer la référence : " + ex.Message;
+            return;
+        }
+
+        var message = StatusMessage;
+        MarkReferences();
+        OnSelectedChanged(row);
+        StatusMessage = message;
     }
 
     private void ApplyFilter(string? keepPath)

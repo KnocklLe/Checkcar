@@ -55,6 +55,35 @@ public sealed partial class VirtualVehicle
 
     public bool HasTransmissionEcu { get; set; } = true;
 
+    /// <summary>
+    /// Moteur diesel : donne les mesures du filtre à particules (PID 7A, 7C) et du turbo (PID 70),
+    /// et ses autotests sont ceux d'un diesel.
+    /// </summary>
+    public bool Diesel { get; set; }
+
+    /// <summary>Pression différentielle du filtre à particules au ralenti (mbar) ; plus de 40 = filtre chargé.</summary>
+    public double DpfIdlePressure { get; set; } = 12;
+
+    /// <summary>Pression de turbo qui manque par rapport à la consigne (kPa) : fuite ou turbo fatigué.</summary>
+    public double BoostShortfall { get; set; }
+
+    /// <summary>
+    /// Fait de la voiture de démonstration un diesel au filtre à particules chargé et au turbo un peu faible,
+    /// avec les codes défaut qui vont avec (filtre, vanne EGR, manque de pression).
+    /// </summary>
+    public void UseDieselScenario()
+    {
+        Diesel = true;
+        DpfIdlePressure = 48;
+        BoostShortfall = 40;
+        StoredDtcs.Clear();
+        StoredDtcs.AddRange(["P2463", "P0401"]);
+        PendingDtcs.Clear();
+        PendingDtcs.Add("P0299");
+        PermanentDtcs.Clear();
+        PermanentDtcs.Add("P2463");
+    }
+
     /// <summary>Tension de la batterie moteur arrêté.</summary>
     public double RestVoltage { get; set; } = 12.48;
 
@@ -297,6 +326,12 @@ public sealed partial class VirtualVehicle
         var coolant = WarmUp(12, 90, d.Elapsed, 90) + _random.NextDouble() - 0.5;
         var maf = d.Rpm / 60 * 0.6 * 1.2 * (d.Load / 100) * 1.6;
 
+        // Diesel : turbo demandé selon la charge, filtre à particules dont la pression suit le débit des gaz.
+        var boostTarget = 101 + Math.Max(0, d.Load - 25) * 1.8;
+        var boostActual = Math.Max(101, boostTarget - BoostShortfall * Math.Min(1, Math.Max(0, d.Load - 25) / 30)) + _random.NextDouble() * 2 - 1;
+        var dpf = DpfIdlePressure * Math.Pow(Math.Max(1, maf / 3.4), 0.75) + _random.NextDouble() - 0.5;
+        var dpfTemp = WarmUp(12, 180 + d.Load * 3, d.Elapsed, 120);
+
         return pid switch
         {
             0x00 => [0xBE, 0x3F, 0xB8, 0x13],
@@ -306,7 +341,7 @@ public sealed partial class VirtualVehicle
             0x05 => Temp(coolant),
             0x06 => Trim(_random.NextDouble() * 6 - 3),
             0x07 => Trim(7.8),                                       // mélange pauvre corrigé (P0171)
-            0x0B => [Byte(25 + d.Load * 0.75)],
+            0x0B => [Byte(Diesel ? boostActual : 25 + d.Load * 0.75)],
             0x0C => Word(d.Rpm * 4),
             0x0D => [Byte(d.Speed)],
             0x0E => [Byte((10 + d.Speed * 0.1 - d.Throttle * 0.1 + 64) * 2)],
@@ -326,7 +361,10 @@ public sealed partial class VirtualVehicle
             0x33 => [0x65],
             0x3C => Word((WarmUp(12, 350 + d.Load * 4, d.Elapsed, 60) + 40) * 10),
             0x40 => [0xC4, 0x8C, 0x80, 0x15],                        // … et la page 60
-            0x60 => [0x00, 0x00, 0x00, 0x01],                        // page 80 seulement
+            0x60 => Diesel ? [0x00, 0x01, 0x00, 0x51] : [0x00, 0x00, 0x00, 0x01], // diesel : 70, 7A, 7C ; puis page 80
+            0x70 when Diesel => [0x03, .. Word(boostTarget * 32), .. Word(boostActual * 32), 0x00, 0x00, 0x00, 0x00, 0x02],
+            0x7A when Diesel => [0x01, .. Word((ushort)(short)Math.Round(dpf * 10)), 0x00, 0x00, 0x00, 0x00],
+            0x7C when Diesel => [0x01, .. Word((dpfTemp + 40) * 10), 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
             0x80 => [0x00, 0x00, 0x00, 0x01],                        // page A0 seulement
             0xA0 => [0x04, 0x00, 0x00, 0x00],                        // A6 : kilométrage
             0xA6 => Dword((OdometerKm + d.Elapsed * 0.0125) * 10),
@@ -336,7 +374,7 @@ public sealed partial class VirtualVehicle
             0x49 => Percent(d.Throttle * 1.4),
             0x4D => Word(StoredDtcs.Count > 0 && _clearedAt is null ? 55 : 0),
             0x4E => Word(_clearedAt is null ? 2460 : SinceCleared / 60),
-            0x51 => [0x01],                                          // essence
+            0x51 => [(byte)(Diesel ? 0x04 : 0x01)],                  // diesel ou essence
             0x5C => Temp(WarmUp(12, 95, d.Elapsed, 160)),
             0x5E => Word(maf * 0.331 * 20),
             _ => null,
@@ -373,7 +411,15 @@ public sealed partial class VirtualVehicle
         var restarted = thisCycle || _clearedAt is not null;
 
         // Tests continus (ratés, alimentation, composants) : faits après quelques secondes.
-        var b = (byte)(0x07 | (restarted && since < 5 ? 0x30 : 0x00));
+        var b = (byte)(0x07 | (restarted && since < 5 ? 0x30 : 0x00) | (Diesel ? 0x08 : 0x00));
+        if (Diesel)
+        {
+            // Catalyseur d'oxydation, suralimentation, capteurs d'échappement, filtre à particules, EGR ;
+            // le filtre et l'EGR sont revérifiés après une minute de roulage.
+            const byte dieselMonitors = 0xE9;
+            var todo = restarted && since < 60 ? (byte)0xC0 : (byte)0x00;
+            return [b, dieselMonitors, (byte)(todo & dieselMonitors)];
+        }
 
         byte incomplete = EvapBit;
         if (restarted)

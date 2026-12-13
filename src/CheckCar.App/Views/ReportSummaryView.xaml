@@ -118,6 +118,144 @@
             </StackPanel>
         </Border>
 
+        <!-- Diagnostic croisé -->
+        <Border Style="{StaticResource Card}" Visibility="{Binding HasCrossFindings, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SectionTitle}" Text="Diagnostic croisé" />
+                <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,6"
+                           Text="Les codes de tous les calculateurs, la tension et les données figées lus ensemble : cause commune possible et ordre de réparation conseillé (du haut vers le bas)." />
+                <ItemsControl ItemsSource="{Binding CrossFindings}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type checkup:CrossFinding}">
+                            <Border BorderThickness="0,0,0,1" Padding="0,8"
+                                    BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="22" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
+                                               VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,5,0,0"
+                                               Fill="{Binding Level, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Style="{StaticResource Muted}" Text="{Binding StepText}" />
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding CodesText}" FontFamily="Consolas" FontSize="12" Margin="0,2,0,0"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock Style="{StaticResource Muted}" Text="{Binding Detail}" Margin="0,2,0,0" />
+                                        <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" FontSize="13">
+                                            <Run Text="À contrôler d'abord : " FontWeight="SemiBold" /><Run Text="{Binding FirstCheck, Mode=OneWay}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <!-- Comparaisons (référence bon état, suivi après réparation) -->
+        <ItemsControl ItemsSource="{Binding Comparisons}" Visibility="{Binding HasComparisons, Converter={StaticResource BoolToVisibility}}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:ComparisonSummary}">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="{Binding Heading}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                <Border Width="5" CornerRadius="3" Margin="0,2,10,2"
+                                        Background="{Binding Level, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
+                                <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"
+                                           Foreground="{Binding Level, Converter={StaticResource StatusBrush}}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" Margin="0,2,0,6" />
+                            <ItemsControl ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource FindingTemplate}" />
+
+                            <TextBlock Text="Codes défaut" FontWeight="SemiBold" Margin="0,12,0,4"
+                                       Visibility="{Binding HasCodes, Converter={StaticResource BoolToVisibility}}" />
+                            <ItemsControl ItemsSource="{Binding Codes}" Grid.IsSharedSizeScope="True">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type checkup:CodeChange}">
+                                        <Grid Margin="0,3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="22" />
+                                                <ColumnDefinition Width="Auto" SharedSizeGroup="CmpCode" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" SharedSizeGroup="CmpKind" />
+                                            </Grid.ColumnDefinitions>
+                                            <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                                       Fill="{Binding Level, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Code}" FontFamily="Consolas" FontWeight="Bold" Margin="0,0,12,0" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Description}" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+                                            <TextBlock Grid.Column="3" Text="{Binding KindText}" FontSize="12" FontWeight="SemiBold"
+                                                       Foreground="{Binding Level, Converter={StaticResource StatusBrush}}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="Mesures comparées" FontWeight="SemiBold" Margin="0,12,0,4"
+                                       Visibility="{Binding HasMeasures, Converter={StaticResource BoolToVisibility}}" />
+                            <Grid Margin="0,0,0,2" Visibility="{Binding HasMeasures, Converter={StaticResource BoolToVisibility}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="22" />
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="1" Style="{StaticResource Muted}" Text="Mesure" />
+                                <TextBlock Grid.Column="2" Style="{StaticResource Muted}" Text="Avant" />
+                                <TextBlock Grid.Column="3" Style="{StaticResource Muted}" Text="Maintenant" />
+                                <TextBlock Grid.Column="4" Style="{StaticResource Muted}" Text="Écart" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Measures}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type checkup:MeasureChange}">
+                                        <Border BorderThickness="0,0,0,1" Padding="0,5"
+                                                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="22" />
+                                                    <ColumnDefinition Width="2*" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+                                                <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                                           Fill="{Binding Level, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Name}" TextWrapping="Wrap" Margin="0,0,8,0" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Before}" Typography.NumeralAlignment="Tabular" />
+                                                <TextBlock Grid.Column="3" Text="{Binding After}" Typography.NumeralAlignment="Tabular" />
+                                                <TextBlock Grid.Column="4" Text="{Binding Change}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
+                                                           Foreground="{Binding Level, Converter={StaticResource StatusBrush}}" />
+                                                <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Style="{StaticResource Muted}"
+                                                           Text="{Binding Comment}" Margin="0,1,0,0"
+                                                           Visibility="{Binding Comment, Converter={StaticResource NullToVisibility}}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <ItemsControl ItemsSource="{Binding Notes}" Margin="0,8,0,0"
+                                          Visibility="{Binding HasNotes, Converter={StaticResource BoolToVisibility}}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Style="{StaticResource Muted}" Text="{Binding StringFormat='• {0}'}" Margin="0,1" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
         <!-- Codes défaut -->
         <Border Style="{StaticResource Card}">
             <StackPanel>

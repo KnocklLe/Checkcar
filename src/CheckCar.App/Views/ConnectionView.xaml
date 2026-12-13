@@ -84,6 +84,8 @@
                                       IsChecked="{Binding SimulateIgnitionOff}" />
                             <CheckBox Margin="0,4,0,0" Content="Simuler un adaptateur bas de gamme (copie qui refuse certaines commandes)"
                                       IsChecked="{Binding SimulateCheapAdapter}" />
+                            <CheckBox Margin="0,4,0,0" Content="Simuler un diesel (filtre à particules chargé, turbo un peu faible)"
+                                      IsChecked="{Binding SimulateDiesel}" />
                         </StackPanel>
 
                         <!-- Boutons -->

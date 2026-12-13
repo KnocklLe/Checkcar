@@ -57,7 +57,7 @@ public sealed class CheckupRunner(ObdService service, VehicleConnectionInfo info
 
     /// <summary>Mesures relevées pendant le check-up (si le véhicule les fournit).</summary>
     public static IReadOnlyList<byte> MeasuredPids { get; } =
-        [0x0C, 0x0D, 0x05, 0x5C, 0x0F, 0x04, 0x06, 0x07, 0x08, 0x09, 0x10, 0x0B, 0x11, 0x42, 0x2F];
+        [0x0C, 0x0D, 0x05, 0x5C, 0x0F, 0x04, 0x06, 0x07, 0x08, 0x09, 0x10, 0x0B, 0x11, 0x42, 0x2F, 0x23, 0x2C, 0x7A];
 
     /// <summary>Durée maximale du relevé des mesures.</summary>
     public TimeSpan MeasureDuration { get; init; } = TimeSpan.FromSeconds(5);
@@ -188,7 +188,7 @@ public sealed class CheckupRunner(ObdService service, VehicleConnectionInfo info
             Readiness = readiness is null ? null : ToReport(readiness),
             FreezeFrames = frames.Select(f => new ReportFreezeFrame(
                 f.TriggerDtc, f.TriggerInfo.Description, $"{f.EcuName} ({f.EcuId})",
-                f.Values.Select(v => new ReportValue(v.Name, v.Text)).ToList())).ToList(),
+                f.Values.Select(v => new ReportValue(v.Name, v.Text) { Pid = v.Pid, Value = v.Value }).ToList())).ToList(),
             Mode06 = mode06 is null ? null : new ReportMode06(mode06.Available, mode06.Message,
                 mode06.Tests.Select(t => new ReportTest(
                     t.MonitorName,
@@ -196,7 +196,12 @@ public sealed class CheckupRunner(ObdService service, VehicleConnectionInfo info
                     t.Scaling.Format(t.Value),
                     !t.HasLimits ? "sans limite" : $"{t.Scaling.Format(t.Min)} → {t.Scaling.Format(t.Max)}",
                     t.HasLimits,
-                    t.Passed)).ToList()),
+                    t.Passed)
+                {
+                    Number = t.Value,
+                    Min = t.HasLimits ? t.Min : null,
+                    Max = t.HasLimits ? t.Max : null,
+                }).ToList()),
             Measures = measures,
             AllEcus = allEcus,
             Errors = errors,

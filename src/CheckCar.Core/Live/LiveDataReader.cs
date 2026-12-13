@@ -99,8 +99,10 @@ public sealed class LiveDataReader
         var wanted = batch.ToDictionary(r => r.Pid.Pid, r => r.EcuId);
         foreach (var (ecu, pid, data) in SplitMode01(response.Messages))
         {
-            if (wanted.TryGetValue(pid, out var expectedEcu) && ecu == expectedEcu && PidRegistry.Get(pid) is { } def)
-                values[pid] = def.Decode(data);
+            // NaN : valeur que le véhicule ne donne pas (PID à plusieurs valeurs) ou impossible : ignorée.
+            if (wanted.TryGetValue(pid, out var expectedEcu) && ecu == expectedEcu && PidRegistry.Get(pid) is { } def &&
+                def.Decode(data) is var value && double.IsFinite(value))
+                values[pid] = value;
         }
 
         return values;

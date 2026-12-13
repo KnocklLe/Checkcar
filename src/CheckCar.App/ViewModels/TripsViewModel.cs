@@ -6,7 +6,9 @@ using System.Text;
 using System.Windows;
 using System.Windows.Threading;
 using CheckCar.App.Controls;
+using CheckCar.Core.Checkup;
 using CheckCar.Core.Live;
+using CheckCar.Transport.Simulation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -81,6 +83,22 @@ public sealed partial class TripsViewModel : ObservableObject
     public ObservableCollection<LabeledValue> Facts { get; } = [];
 
     public ObservableCollection<string> Alerts { get; } = [];
+
+    /// <summary>Analyse automatique du trajet choisi.</summary>
+    public ObservableCollection<TripFinding> Findings { get; } = [];
+
+    /// <summary>Contrôles que l'analyse n'a pas pu faire, avec la raison.</summary>
+    public ObservableCollection<string> NotChecked { get; } = [];
+
+    [ObservableProperty]
+    private string _diagnosisTitle = "";
+
+    /// <summary>Niveau du point le plus grave (pour la couleur du titre) ; null si rien n'a pu être contrôlé.</summary>
+    [ObservableProperty]
+    private FindingLevel? _diagnosisLevel;
+
+    [ObservableProperty]
+    private bool _hasNotChecked;
 
     public string Folder => _store.Folder;
 
@@ -161,6 +179,11 @@ public sealed partial class TripsViewModel : ObservableObject
         Tiles.Clear();
         Facts.Clear();
         Alerts.Clear();
+        Findings.Clear();
+        NotChecked.Clear();
+        HasNotChecked = false;
+        DiagnosisLevel = null;
+        DiagnosisTitle = "";
         Focused = null;
         OverviewSeries = ReplaySeries = null;
         Message = null;
@@ -184,6 +207,15 @@ public sealed partial class TripsViewModel : ObservableObject
             Facts.Add(new LabeledValue("Tension mini", $"{u.ToString("N1", Fr)} V"));
         foreach (var alert in summary.Alerts)
             Alerts.Add(alert);
+
+        var diagnosis = TripAnalyzer.Analyze(_trip);
+        foreach (var finding in diagnosis.Findings)
+            Findings.Add(finding);
+        foreach (var item in diagnosis.NotChecked)
+            NotChecked.Add(item);
+        HasNotChecked = NotChecked.Count > 0;
+        DiagnosisLevel = diagnosis.Level;
+        DiagnosisTitle = diagnosis.Title;
 
         for (var i = 0; i < _trip.Channels.Count; i++)
         {
@@ -328,6 +360,32 @@ public sealed partial class TripsViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Message = "Impossible d'écrire le fichier : " + ex.Message;
+        }
+    }
+
+    /// <summary>Ajoute (ou remplace) les trajets de démonstration, pour voir l'analyse sans voiture.</summary>
+    [RelayCommand]
+    private void AddDemoTrips()
+    {
+        try
+        {
+            var start = DateTime.Today.AddHours(8);
+            string? first = null;
+            for (var i = 0; i < TripScenarios.All.Count; i++)
+            {
+                var scenario = TripScenarios.All[i];
+                var path = _store.SaveAs(scenario.Build(start.AddMinutes(-30 * i)), scenario.Id);
+                first ??= path;
+            }
+
+            Selected = null;
+            Reload();
+            Selected = Trips.FirstOrDefault(t => t.File.Path == first) ?? Selected;
+            Message = $"{TripScenarios.All.Count} trajets de démonstration ajoutés (fichiers « demo-… » du dossier des trajets).";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Message = "Impossible d'écrire les trajets de démonstration : " + ex.Message;
         }
     }
 

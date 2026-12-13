@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:CheckCar.App.ViewModels"
              xmlns:controls="clr-namespace:CheckCar.App.Controls"
+             xmlns:live="clr-namespace:CheckCar.Core.Live;assembly=CheckCar.Core"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:TripsViewModel}"
              d:DesignWidth="1000" d:DesignHeight="800">
@@ -30,6 +31,8 @@
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
                 <Button Content="Ouvrir le dossier" Command="{Binding OpenFolderCommand}" Margin="0,0,8,0"
                         ToolTip="{Binding Folder}" />
+                <Button Content="Trajets de démo" Command="{Binding AddDemoTripsCommand}"
+                        ToolTip="Ajoute 7 trajets fabriqués (essence, diesel, pannes typiques) pour essayer l'analyse sans voiture" />
             </StackPanel>
 
             <Grid>
@@ -52,7 +55,7 @@
                     <StackPanel>
                         <TextBlock Text="Aucun trajet enregistré" FontWeight="SemiBold" />
                         <TextBlock Style="{StaticResource CardDetail}"
-                                   Text="Connectez-vous, ouvrez « Données en direct », cochez les mesures voulues puis cliquez sur « Enregistrer un trajet ». Arrêtez l'enregistrement à l'arrivée : il apparaîtra ici." />
+                                   Text="Connectez-vous, ouvrez « Données en direct », cochez les mesures voulues puis cliquez sur « Enregistrer un trajet ». Arrêtez l'enregistrement à l'arrivée : il apparaîtra ici. Pour essayer sans voiture : « Trajets de démo »." />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -99,6 +102,55 @@
                                    Text="Distance calculée à partir de la vitesse lue : elle peut différer un peu du compteur." />
                         <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding Message}"
                                    Visibility="{Binding Message, Converter={StaticResource NullToVisibility}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Analyse automatique -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="Analyse du trajet" />
+                        <TextBlock Text="{Binding DiagnosisTitle}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Foreground="{Binding DiagnosisLevel, Converter={StaticResource StatusBrush}}" />
+                        <ItemsControl ItemsSource="{Binding Findings}" Margin="0,6,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type live:TripFinding}">
+                                    <Border BorderThickness="0,0,0,1" Padding="0,8"
+                                            BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="22" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
+                                                       VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,5,0,0"
+                                                       Fill="{Binding Level, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
+                                            <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                                <TextBlock TextWrapping="Wrap">
+                                                    <Run Text="{Binding Topic, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" /><Run Text=" · " Foreground="{DynamicResource TextFillColorSecondaryBrush}" /><Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" />
+                                                </TextBlock>
+                                                <TextBlock Style="{StaticResource Muted}" Text="{Binding Detail}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{Binding LevelText}" FontSize="12" FontWeight="SemiBold"
+                                                       Margin="0,2,0,0"
+                                                       Foreground="{Binding Level, Converter={StaticResource StatusBrush}}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Margin="0,10,0,0" Visibility="{Binding HasNotChecked, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Non contrôlé sur ce trajet" FontWeight="SemiBold" />
+                            <ItemsControl ItemsSource="{Binding NotChecked}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Style="{StaticResource Muted}" Text="{Binding StringFormat='• {0}'}" Margin="0,2" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Text="Seuils prudents, qui varient d'un moteur à l'autre : une piste à confirmer, pas un verdict. Pour une analyse complète, cochez les mesures avec le bouton « Pour l'analyse » de la page « Données en direct », avec un démarrage à froid, de la ville, de la route et un arrêt au ralenti." />
                     </StackPanel>
                 </Border>
 

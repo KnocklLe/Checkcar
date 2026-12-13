@@ -126,6 +126,9 @@ public static class CheckupPdf
             if (r.Purchase is { } purchase)
                 Section(col, "Contrôle avant achat", x => Purchase(x, purchase));
             Section(col, "Points relevés", x => Findings(x, r.Findings));
+            var cross = CrossDiagnosis.Analyze(r);
+            if (cross.Count > 0)
+                Section(col, "Diagnostic croisé : ordre de réparation conseillé", x => Cross(x, cross));
             Section(col, "Codes défaut", x => Codes(x, r));
             if (r.AllEcus is not null)
                 Section(col, "Autres calculateurs (ABS, airbags, habitacle…)", x => AllEcus(x, r));
@@ -360,6 +363,44 @@ public static class CheckupPdf
                         t.Item().Text(Clean(f.Detail)).FontSize(8.5f).FontColor(Muted);
                     });
                     row.ConstantItem(70).AlignRight().Text(f.LevelText).FontSize(8.5f).Bold().FontColor(ink);
+                });
+            }
+        });
+    }
+
+    private static void Cross(IContainer c, IReadOnlyList<CrossFinding> findings)
+    {
+        c.Column(col =>
+        {
+            col.Spacing(7);
+            foreach (var f in findings)
+            {
+                var mark = f.Level switch
+                {
+                    FindingLevel.Danger => DangerInk,
+                    FindingLevel.Warning => WarnMark,
+                    FindingLevel.Info => InfoInk,
+                    _ => OkInk,
+                };
+
+                col.Item().ShowEntire().Row(row =>
+                {
+                    row.ConstantItem(16).PaddingTop(3.5f).AlignLeft().Width(8).Height(8).Background(mark);
+                    row.RelativeItem().Column(t =>
+                    {
+                        t.Item().Text(text =>
+                        {
+                            text.Span(Clean(f.StepText) + " · ").FontSize(8.5f).FontColor(Muted);
+                            text.Span(Clean(f.Title)).Bold();
+                        });
+                        t.Item().Text(Clean(f.CodesText)).FontSize(8.5f).FontFamily("Consolas").FontColor(Muted);
+                        t.Item().Text(Clean(f.Detail)).FontSize(8.5f).FontColor(Muted);
+                        t.Item().Text(text =>
+                        {
+                            text.Span("À contrôler d'abord : ").FontSize(8.5f).Bold();
+                            text.Span(Clean(f.FirstCheck)).FontSize(8.5f);
+                        });
+                    });
                 });
             }
         });
