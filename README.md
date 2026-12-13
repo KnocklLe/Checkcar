@@ -4,13 +4,27 @@
 
 Windows application (C# / .NET 10 / WPF) that connects to an **ELM327** adapter plugged into a car's OBD port. The user interface is in French.
 
+## Screenshots
+
+Taken with the built-in simulator (demo data, no car needed).
+
+![Home page: battery gauge, check-engine light, last check-up and the four main actions](docs/screenshots/home.png)
+
+| Live data | Fault codes |
+|---|---|
+| ![Live data: round gauges for engine speed, speed, coolant and voltage, chart and measurement tiles](docs/screenshots/live-data.png) | ![Fault codes: check-engine banner, each code with its status and a "what to do" card](docs/screenshots/fault-codes.png) |
+| **Check-up report** | **Battery and charging test** |
+| ![Check-up report in History: verdict and every finding, ranked by urgency](docs/screenshots/checkup-report.png) | ![Guided battery test: voltage gauge, cranking dip on the chart and results](docs/screenshots/battery-test.png) |
+| **Trip analysis** | |
+| ![Trip analysis of a diesel demo trip: turbo, particulate filter and EGR findings](docs/screenshots/trip-analysis.png) | |
+
 ## Download
 
 The latest version is on the [Releases](https://github.com/KnocklLe/Checkcar/releases/latest) page: download **CheckCarApp-win-Setup.exe** and double-click it (Windows 10 or 11, 64-bit; nothing else to install). No car at hand? Pick **Simulateur (démo sans voiture)** (simulator, demo without a car) on the connection page.
 
 ## Getting started
 
-- **Connection**: the first time, pick the adapter (USB/Bluetooth, WiFi or simulator); **Détecter l'adaptateur** tries every COM port. After that, CheckCar remembers the adapter that worked and offers **⚡ Reconnecter** in one click (`%LOCALAPPDATA%\CheckCar\connexion.json`; it never connects by itself at startup).
+- **Connection**: the first time, pick the adapter (USB/Bluetooth, WiFi or simulator); **Détecter l'adaptateur** tries every COM port. After that, CheckCar remembers the adapter that worked and offers **Reconnecter** in one click (`%LOCALAPPDATA%\CheckCar\connexion.json`; it never connects by itself at startup).
 - **Home**: right after connecting, the car's state at a glance (check-engine light, battery, last check-up) and four big actions: run a check-up, read trouble codes, live data, battery.
 - **Menu**: Accueil, Check-up, Codes défaut, Batterie, Données en direct, Historique; *Trajets*, *Tous les calculateurs* and *Tests antipollution* sit under **Outils avancés**. Long explanations are in folding panels.
 

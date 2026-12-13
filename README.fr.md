@@ -4,13 +4,27 @@
 
 Application Windows (C# / .NET 10 / WPF) qui se connecte à un adaptateur **ELM327** branché sur la prise OBD d'une voiture. L'interface est en français.
 
+## Captures d'écran
+
+Prises avec le simulateur intégré (données de démonstration, sans voiture).
+
+![Accueil : jauge de batterie, voyant moteur, dernier check-up et les quatre actions principales](docs/screenshots/home.png)
+
+| Données en direct | Codes défaut |
+|---|---|
+| ![Données en direct : jauges rondes du régime, de la vitesse, du liquide de refroidissement et de la tension, graphique et tuiles de mesures](docs/screenshots/live-data.png) | ![Codes défaut : bandeau du voyant moteur, chaque code avec son état et une fiche « Que faire ? »](docs/screenshots/fault-codes.png) |
+| **Bilan d'un check-up** | **Test batterie et charge** |
+| ![Bilan d'un check-up dans l'Historique : verdict et tous les points relevés, classés par urgence](docs/screenshots/checkup-report.png) | ![Test guidé de la batterie : jauge de tension, chute au démarrage sur le graphique et résultats](docs/screenshots/battery-test.png) |
+| **Analyse d'un trajet** | |
+| ![Analyse d'un trajet diesel de démonstration : turbo, filtre à particules et vanne EGR](docs/screenshots/trip-analysis.png) | |
+
 ## Télécharger
 
 La dernière version est sur la page [Releases](https://github.com/KnocklLe/Checkcar/releases/latest) : téléchargez **CheckCarApp-win-Setup.exe** et double-cliquez dessus (Windows 10 ou 11, 64 bits ; rien d'autre à installer). Sans voiture, choisissez **Simulateur (démo sans voiture)** sur la page de connexion.
 
 ## Prise en main
 
-- **Connexion** : la première fois, choisissez l'adaptateur (USB/Bluetooth, WiFi ou simulateur) ; **Détecter l'adaptateur** essaie tous les ports COM. Ensuite, CheckCar retient l'adaptateur qui a marché et propose **⚡ Reconnecter** en un clic (`%LOCALAPPDATA%\CheckCar\connexion.json` ; jamais de connexion automatique au lancement).
+- **Connexion** : la première fois, choisissez l'adaptateur (USB/Bluetooth, WiFi ou simulateur) ; **Détecter l'adaptateur** essaie tous les ports COM. Ensuite, CheckCar retient l'adaptateur qui a marché et propose **Reconnecter** en un clic (`%LOCALAPPDATA%\CheckCar\connexion.json` ; jamais de connexion automatique au lancement).
 - **Accueil** : dès la connexion, l'état de la voiture en un coup d'œil (voyant moteur, batterie, dernier check-up) et quatre grandes actions : faire un check-up, lire les codes défaut, données en direct, batterie.
 - **Menu** : Accueil, Check-up, Codes défaut, Batterie, Données en direct, Historique ; *Trajets*, *Tous les calculateurs* et *Tests antipollution* sont rangés dans **Outils avancés**. Les explications longues sont dans des volets repliables.
 
