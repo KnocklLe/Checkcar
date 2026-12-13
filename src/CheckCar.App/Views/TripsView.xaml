@@ -29,8 +29,13 @@
         <!-- Liste -->
         <DockPanel Grid.Row="1" Grid.Column="0" Margin="0,0,12,0">
             <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
-                <Button Content="Ouvrir le dossier" Command="{Binding OpenFolderCommand}" HorizontalAlignment="Left"
-                        ToolTip="{Binding Folder}" />
+                <Button Command="{Binding OpenFolderCommand}" HorizontalAlignment="Left"
+                        ToolTip="{Binding Folder}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE8B7;" FontSize="13" Margin="0,0,6,0" />
+                        <TextBlock Text="Ouvrir le dossier" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
                 <TextBlock FontSize="12" Margin="0,6,0,0">
                     <Hyperlink Command="{Binding AddDemoTripsCommand}"
                                ToolTip="Ajoute 7 trajets fabriqués (essence, diesel, pannes typiques) pour essayer l'analyse sans voiture">
@@ -74,11 +79,20 @@
                     <StackPanel>
                         <DockPanel Margin="0,0,0,8">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                <Button Content="Exporter en CSV…" Command="{Binding ExportCsvCommand}" Margin="0,0,8,0" />
-                                <Button Content="Supprimer" Command="{Binding DeleteCommand}"
-                                        Foreground="{StaticResource DangerTextBrush}"
-                                        BorderBrush="{StaticResource DangerBrush}"
-                                        ToolTip="Place ce trajet dans la Corbeille de Windows" />
+                                <Button Command="{Binding ExportCsvCommand}" Margin="0,0,8,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE8A5;" FontSize="13" Margin="0,0,6,0" />
+                                        <TextBlock Text="Exporter en CSV…" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Command="{Binding DeleteCommand}"
+                                        Style="{StaticResource DangerButton}"
+                                        ToolTip="Place ce trajet dans la Corbeille de Windows">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE74D;" FontSize="13" Margin="0,0,6,0" />
+                                        <TextBlock Text="Supprimer" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                             <TextBlock Style="{StaticResource SectionTitle}" Text="Résumé du trajet" Margin="0" VerticalAlignment="Center" />
                         </DockPanel>
@@ -92,7 +106,8 @@
                                 <DataTemplate DataType="{x:Type vm:LabeledValue}">
                                     <StackPanel Width="150" Margin="0,4,12,4">
                                         <TextBlock Style="{StaticResource Muted}" Text="{Binding Label}" />
-                                        <TextBlock Text="{Binding Value}" FontSize="18" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Value}" FontFamily="{StaticResource DisplayFont}"
+                                                   FontSize="20" FontWeight="SemiBold" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -100,8 +115,12 @@
                         <ItemsControl ItemsSource="{Binding Alerts}" Margin="0,6,0,0">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding StringFormat='⚠ {0}'}" TextWrapping="Wrap" Margin="0,2"
-                                               Foreground="{StaticResource WarnTextBrush}" FontWeight="SemiBold" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                        <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE7BA;" FontSize="13" Margin="0,0,6,0"
+                                                   Foreground="{StaticResource WarnTextBrush}" />
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap"
+                                                   Foreground="{StaticResource WarnTextBrush}" FontWeight="SemiBold" />
+                                    </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -171,10 +190,42 @@
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Text="Relecture" />
                         <DockPanel Margin="0,0,0,10">
-                            <Button DockPanel.Dock="Left" Content="{Binding PlayLabel}" MinWidth="110" Margin="0,0,8,0"
-                                    Style="{DynamicResource AccentButtonStyle}" Command="{Binding PlayPauseCommand}" />
-                            <Button DockPanel.Dock="Left" Content="Début" Margin="0,0,12,0" Command="{Binding RewindCommand}"
-                                    ToolTip="Revenir au début du trajet" />
+                            <Button DockPanel.Dock="Left" MinWidth="115" Margin="0,0,8,0"
+                                    Style="{DynamicResource AccentButtonStyle}" Command="{Binding PlayPauseCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock FontSize="13" Margin="0,0,6,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource GlyphIcon}">
+                                                <Setter Property="Text" Value="&#xE768;" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                                        <Setter Property="Text" Value="&#xE769;" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="Lecture" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                                        <Setter Property="Text" Value="Pause" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Button>
+                            <Button DockPanel.Dock="Left" Margin="0,0,12,0" Command="{Binding RewindCommand}"
+                                    ToolTip="Revenir au début du trajet">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE72C;" FontSize="12" Margin="0,0,6,0" />
+                                    <TextBlock Text="Début" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
                                 <TextBlock Text="Vitesse" VerticalAlignment="Center" Margin="0,0,6,0"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -200,12 +251,12 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:TripChannelTile}">
-                                    <Border Width="196" Cursor="Hand" Padding="12,10" ToolTip="Afficher cette mesure dans le graphique">
+                                    <Border Width="196" Padding="12,10" ToolTip="Afficher cette mesure dans le graphique">
                                         <Border.Style>
-                                            <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                                            <Style TargetType="Border" BasedOn="{StaticResource MetricTile}">
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsFocused}" Value="True">
-                                                        <Setter Property="BorderBrush" Value="{DynamicResource ChartSeriesBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{StaticResource DashboardAccentBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -220,11 +271,15 @@
                                                        TextTrimming="CharacterEllipsis"
                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                             <TextBlock Margin="0,2,0,0">
-                                                <Run Text="{Binding ValueText, Mode=OneWay}" FontSize="24" FontWeight="SemiBold" />
+                                                <Run Text="{Binding ValueText, Mode=OneWay}" FontFamily="{StaticResource DisplayFont}"
+                                                     FontSize="25" FontWeight="SemiBold" />
+                                                <Run Text=" " />
                                                 <Run Text="{Binding Unit, Mode=OneWay}" FontSize="13"
                                                      Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                             </TextBlock>
-                                            <TextBlock Text="{Binding StatsText}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"
+                                            <TextBlock Text="{Binding StatsText}" FontSize="11"
+                                                       FontFamily="{StaticResource DisplayFont}"
+                                                       TextWrapping="Wrap" Margin="0,3,0,0"
                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                         </StackPanel>
                                     </Border>

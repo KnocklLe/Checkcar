@@ -16,7 +16,8 @@ public sealed record HistoryPoint(DateTimeOffset Time, double Volts, int Group, 
 public sealed class BatteryHistoryChart : FrameworkElement
 {
     private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
-    private static readonly Typeface Font = new("Segoe UI");
+    private static readonly FontFamily BodyFamily = new("Segoe UI Variable, Segoe UI");
+    private static readonly FontFamily DisplayFamily = new("Bahnschrift, Segoe UI Variable, Segoe UI");
 
     /// <summary>Repères d'état de charge d'une batterie au plomb au repos (vers 20 °C).</summary>
     private static readonly (double Volts, string Label)[] References =
@@ -129,7 +130,7 @@ public sealed class BatteryHistoryChart : FrameworkElement
                 continue;
             var y = Snap(Y(volts));
             dc.DrawLine(refPen, new Point(plot.Left, y), new Point(plot.Right, y));
-            var t = Text(label, MutedTextBrush, 11, dpi);
+            var t = NumericText(label, MutedTextBrush, 11, dpi);
             dc.DrawText(t, new Point(plot.Right + 8, y - t.Height / 2));
         }
 
@@ -175,7 +176,7 @@ public sealed class BatteryHistoryChart : FrameworkElement
             var isReference = References.Any(r => Math.Abs(r.Volts - v) < step / 10);
             if (Math.Abs(v - lo) > step / 2 && !isReference)
                 dc.DrawLine(gridPen, new Point(plot.Left, y), new Point(plot.Right, y));
-            var t = Text(v.ToString("N" + decimals, Fr), MutedTextBrush, 11, dpi);
+            var t = NumericText(v.ToString("N" + decimals, Fr), MutedTextBrush, 11, dpi);
             dc.DrawText(t, new Point(plot.Left - 8 - t.Width, y - t.Height / 2));
         }
 
@@ -231,7 +232,7 @@ public sealed class BatteryHistoryChart : FrameworkElement
             dc.DrawEllipse(SurfaceBrush, null, new Point(x, y), 7, 7);
         dc.DrawEllipse(LineBrush, null, new Point(x, y), 5, 5);
 
-        var value = Text(best.Volts.ToString("0.00", Fr) + " V", TextBrush, 13, dpi, FontWeights.SemiBold);
+        var value = NumericText(best.Volts.ToString("0.00", Fr) + " V", TextBrush, 14, dpi, FontWeights.SemiBold);
         var when = Text(best.Time.ToLocalTime().ToString("dddd d MMMM 'à' HH:mm", Fr), MutedTextBrush, 11, dpi);
         var detail = Text(best.Detail, MutedTextBrush, 11, dpi);
         var boxW = Math.Max(value.Width, Math.Max(when.Width, detail.Width)) + 20;
@@ -252,6 +253,11 @@ public sealed class BatteryHistoryChart : FrameworkElement
 
     private FormattedText Text(string s, Brush brush, double size, double dpi, FontWeight? weight = null) =>
         new(s, Fr, FlowDirection.LeftToRight,
-            new Typeface(Font.FontFamily, FontStyles.Normal, weight ?? FontWeights.Normal, FontStretches.Normal),
+            new Typeface(BodyFamily, FontStyles.Normal, weight ?? FontWeights.Normal, FontStretches.Normal),
+            size, brush, dpi);
+
+    private FormattedText NumericText(string s, Brush brush, double size, double dpi, FontWeight? weight = null) =>
+        new(s, Fr, FlowDirection.LeftToRight,
+            new Typeface(DisplayFamily, FontStyles.Normal, weight ?? FontWeights.Normal, FontStretches.Normal),
             size, brush, dpi);
 }

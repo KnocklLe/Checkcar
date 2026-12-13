@@ -7,9 +7,17 @@
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:UpdatesViewModel}"
         Title="Mises à jour de CheckCar" Width="620" SizeToContent="Height"
+        Background="{DynamicResource DashboardWindowBrush}"
+        Foreground="{DynamicResource DashboardTextPrimaryBrush}"
+        FontFamily="{StaticResource BodyFont}"
         ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <StackPanel Margin="24,20,24,20">
-        <TextBlock Text="Mises à jour automatiques" FontSize="20" FontWeight="SemiBold" />
+        <StackPanel Orientation="Horizontal">
+            <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE895;" FontSize="20" Margin="0,0,10,0"
+                       Foreground="{DynamicResource DashboardAccentBrush}" />
+            <TextBlock Text="Mises à jour automatiques" FontFamily="{StaticResource DisplayFont}"
+                       FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
         <TextBlock TextWrapping="Wrap" Margin="0,8,0,0"
                    Text="CheckCar peut se mettre à jour tout seul depuis l'adresse où sont publiées ses nouvelles versions : un dépôt GitHub, un site web, ou un dossier partagé sur votre réseau." />
         <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -32,9 +40,19 @@
         </Border>
 
         <WrapPanel Margin="0,16,0,0">
-            <Button Content="Enregistrer et vérifier" Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,8"
-                    Command="{Binding SaveCommand}" />
-            <Button Content="Vérifier maintenant" Margin="0,0,8,8" Command="{Binding CheckCommand}" />
+            <Button Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,8"
+                    Command="{Binding SaveCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE74E;" FontSize="13" Margin="0,0,6,0" />
+                    <TextBlock Text="Enregistrer et vérifier" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Margin="0,0,8,8" Command="{Binding CheckCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE72C;" FontSize="13" Margin="0,0,6,0" />
+                    <TextBlock Text="Vérifier maintenant" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
             <Button Content="{Binding InstallLabel}" Margin="0,0,8,8" Command="{Binding InstallCommand}"
                     Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}" />
             <Button Content="Fermer" Margin="0,0,0,8" IsCancel="True" Click="OnClose" />

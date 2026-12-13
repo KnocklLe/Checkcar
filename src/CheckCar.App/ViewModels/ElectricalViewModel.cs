@@ -88,6 +88,10 @@ public sealed partial class ElectricalViewModel : ObservableObject
     [ObservableProperty]
     private string? _liveVoltage;
 
+    /// <summary>Dernière tension numérique (alimente la jauge circulaire du test guidé).</summary>
+    [ObservableProperty]
+    private double? _liveVoltageValue;
+
     [ObservableProperty]
     private string? _statusMessage;
 
@@ -196,6 +200,7 @@ public sealed partial class ElectricalViewModel : ObservableObject
         Revision++;
         OnPropertyChanged(nameof(HasCurve));
         LiveVoltage = null;
+        LiveVoltageValue = null;
         StatusMessage = null;
         ErrorMessage = null;
         _clock.Restart();
@@ -416,6 +421,7 @@ public sealed partial class ElectricalViewModel : ObservableObject
         {
             Series.Add(t, sample.Volts);
             LiveVoltage = Volts(sample.Volts);
+            LiveVoltageValue = sample.Volts;
             Revision++;
             OnPropertyChanged(nameof(HasCurve));
         });

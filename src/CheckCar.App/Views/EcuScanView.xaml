@@ -36,10 +36,25 @@
             </Border>
 
             <WrapPanel Orientation="Horizontal">
-                <Button Content="Rechercher les calculateurs" MinWidth="200" Margin="0,0,8,8"
-                        Style="{DynamicResource AccentButtonStyle}" Command="{Binding ScanCommand}" />
-                <Button Content="Annuler" MinWidth="90" Margin="0,0,8,8" Command="{Binding CancelCommand}" />
-                <Button Content="Copier le rapport" Margin="0,0,16,8" Command="{Binding CopyCommand}" />
+                <Button MinWidth="210" Margin="0,0,8,8"
+                        Style="{DynamicResource AccentButtonStyle}" Command="{Binding ScanCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE721;" FontSize="14" Margin="0,0,8,0" />
+                        <TextBlock Text="Rechercher les calculateurs" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button MinWidth="95" Margin="0,0,8,8" Command="{Binding CancelCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE711;" FontSize="12" Margin="0,0,6,0" />
+                        <TextBlock Text="Annuler" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Margin="0,0,16,8" Command="{Binding CopyCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE8C8;" FontSize="13" Margin="0,0,6,0" />
+                        <TextBlock Text="Copier le rapport" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
                 <CheckBox Content="Recherche approfondie" Margin="0,0,0,8" VerticalAlignment="Center"
                           IsChecked="{Binding DeepScan}"
                           IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}"
@@ -145,7 +160,7 @@
                                                                 <ColumnDefinition Width="*" />
                                                                 <ColumnDefinition Width="Auto" />
                                                             </Grid.ColumnDefinitions>
-                                                            <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontSize="15"
+                                                            <TextBlock Text="{Binding Code}" FontFamily="{StaticResource MonoFont}" FontSize="15"
                                                                        FontWeight="Bold" Margin="0,0,16,0" />
                                                             <StackPanel Grid.Column="1" Margin="0,0,16,0">
                                                                 <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
@@ -181,11 +196,16 @@
                                             </TextBlock.Style>
                                         </TextBlock>
 
-                                        <Button Content="Effacer les codes de ce calculateur…" HorizontalAlignment="Left"
-                                                Margin="0,10,0,0"
+                                        <Button HorizontalAlignment="Left" Margin="0,10,0,0"
+                                                Style="{StaticResource DangerButton}"
                                                 CommandParameter="{Binding}"
                                                 Command="{Binding DataContext.ClearCommand, ElementName=EcuList}"
-                                                Visibility="{Binding CanClear, Converter={StaticResource BoolToVisibility}}" />
+                                                Visibility="{Binding CanClear, Converter={StaticResource BoolToVisibility}}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE74D;" FontSize="13" Margin="0,0,6,0" />
+                                                <TextBlock Text="Effacer les codes de ce calculateur…" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
                                     </StackPanel>
                                 </Grid>
                             </Border>

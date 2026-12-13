@@ -5,23 +5,19 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:CheckCar.App.ViewModels"
              xmlns:views="clr-namespace:CheckCar.App.Views"
+             xmlns:controls="clr-namespace:CheckCar.App.Controls"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:DtcViewModel}"
              d:DesignWidth="960" d:DesignHeight="800">
     <UserControl.Resources>
-        <Style x:Key="Badge" TargetType="Border">
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="Padding" Value="7,2" />
-            <Setter Property="Margin" Value="0,0,6,0" />
-        </Style>
         <Style x:Key="BadgeText" TargetType="TextBlock">
             <Setter Property="Foreground" Value="White" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="11.5" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <SolidColorBrush x:Key="PendingBrush" Color="#B35900" />
         <SolidColorBrush x:Key="PermanentBrush" Color="#6B3FA0" />
-        <SolidColorBrush x:Key="NeutralBrush" Color="#5F6B7A" />
+        <SolidColorBrush x:Key="NeutralBrush" Color="#475569" />
     </UserControl.Resources>
 
     <Grid Margin="32,24,20,20">
@@ -41,14 +37,28 @@
         <!-- Actions -->
         <StackPanel Grid.Row="1" Margin="0,0,12,12">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Effacer les codes…" MinWidth="140" Margin="16,0,0,0"
-                        Foreground="{StaticResource DangerTextBrush}"
-                        BorderBrush="{StaticResource DangerBrush}"
-                        Command="{Binding ClearCommand}" />
+                <Button DockPanel.Dock="Right" MinWidth="150" Margin="16,0,0,0"
+                        Style="{StaticResource DangerButton}"
+                        Command="{Binding ClearCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE74D;" FontSize="13" Margin="0,0,6,0" />
+                        <TextBlock Text="Effacer les codes…" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
                 <StackPanel Orientation="Horizontal">
-                    <Button Content="Relire les codes" MinWidth="140" Margin="0,0,8,0"
-                            Style="{DynamicResource AccentButtonStyle}" Command="{Binding ReadCommand}" />
-                    <Button Content="Copier la liste" Command="{Binding CopyCommand}" />
+                    <Button MinWidth="145" Margin="0,0,8,0"
+                            Style="{DynamicResource AccentButtonStyle}" Command="{Binding ReadCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE72C;" FontSize="13" Margin="0,0,6,0" />
+                            <TextBlock Text="Relire les codes" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding CopyCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE8C8;" FontSize="13" Margin="0,0,6,0" />
+                            <TextBlock Text="Copier la liste" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </DockPanel>
             <ProgressBar IsIndeterminate="True" Height="4" Margin="0,12,0,0"
@@ -74,11 +84,10 @@
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
             <StackPanel Visibility="{Binding HasRead, Converter={StaticResource BoolToVisibility}}">
 
-                <!-- Résumé (style bandeau verdict) -->
-                <Border CornerRadius="8" Margin="0,0,12,12" Padding="0"
-                        BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <!-- Résumé (style bandeau verdict + voyant moteur) -->
+                <Border>
                     <Border.Style>
-                        <Style TargetType="Border">
+                        <Style TargetType="Border" BasedOn="{StaticResource StatusBanner}">
                             <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding HasCodes}" Value="True">
@@ -93,9 +102,10 @@
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Width="5" CornerRadius="3" Margin="8,12,0,12">
+                        <Border Width="4" CornerRadius="2" Margin="8,12,0,12">
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Setter Property="Background" Value="{StaticResource OkBrush}" />
@@ -110,8 +120,27 @@
                                 </Style>
                             </Border.Style>
                         </Border>
-                        <StackPanel Grid.Column="1" Margin="14,14,16,16">
-                            <TextBlock Text="{Binding MilText}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"
+                        <controls:WarningLight Grid.Column="1" Glyph="&#xE7BA;" IconSize="22" VerticalAlignment="Center" Margin="14,12,0,12">
+                            <controls:WarningLight.Style>
+                                <Style TargetType="controls:WarningLight" BasedOn="{StaticResource {x:Type controls:WarningLight}}">
+                                    <Setter Property="State" Value="Ok" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding MilText}" Value="{x:Null}">
+                                            <Setter Property="State" Value="Off" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding HasCodes}" Value="True">
+                                            <Setter Property="State" Value="Warning" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding MilOn}" Value="True">
+                                            <Setter Property="State" Value="Danger" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </controls:WarningLight.Style>
+                        </controls:WarningLight>
+                        <StackPanel Grid.Column="2" Margin="14,14,16,16">
+                            <TextBlock Text="{Binding MilText}" FontFamily="{StaticResource DisplayFont}"
+                                       FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"
                                        Visibility="{Binding MilText, Converter={StaticResource NullToVisibility}}">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
@@ -138,8 +167,10 @@
                 <Border Style="{StaticResource Card}" Padding="24"
                         Visibility="{Binding HasNoCodes, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel HorizontalAlignment="Center">
-                        <TextBlock Text="✔" FontSize="36" HorizontalAlignment="Center" Foreground="{StaticResource OkTextBrush}" />
-                        <TextBlock Text="Aucun code défaut" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <controls:WarningLight Glyph="&#xE930;" State="Ok" IconSize="28"
+                                               HorizontalAlignment="Center" Margin="0,0,0,10" />
+                        <TextBlock Text="Aucun code défaut" FontFamily="{StaticResource DisplayFont}"
+                                   FontSize="19" FontWeight="SemiBold" HorizontalAlignment="Center" />
                         <TextBlock Style="{StaticResource CardDetail}" HorizontalAlignment="Center" TextAlignment="Center"
                                    Text="Les calculateurs OBD n'ont enregistré aucun défaut." />
                     </StackPanel>
@@ -174,27 +205,27 @@
                                         </Border.Style>
                                     </Border>
 
-                                    <TextBlock Grid.Column="1" Text="{Binding Code}" FontFamily="Consolas" FontSize="22"
+                                    <TextBlock Grid.Column="1" Text="{Binding Code}" FontFamily="{StaticResource MonoFont}" FontSize="22"
                                                FontWeight="Bold" Margin="16,14,0,14" VerticalAlignment="Top" />
 
                                     <StackPanel Grid.Column="2" Margin="8,14,16,14">
                                         <WrapPanel Margin="0,0,0,6">
-                                            <Border Style="{StaticResource Badge}" Background="{StaticResource DangerBrush}"
+                                            <Border Style="{StaticResource StatusBadge}" Background="{StaticResource DangerBrush}"
                                                     Visibility="{Binding IsStored, Converter={StaticResource BoolToVisibility}}"
                                                     ToolTip="Défaut confirmé (mode 03) : il allume en général le voyant moteur.">
                                                 <TextBlock Text="Confirmé" Style="{StaticResource BadgeText}" />
                                             </Border>
-                                            <Border Style="{StaticResource Badge}" Background="{StaticResource PendingBrush}"
+                                            <Border Style="{StaticResource StatusBadge}" Background="{StaticResource PendingBrush}"
                                                     Visibility="{Binding IsPending, Converter={StaticResource BoolToVisibility}}"
                                                     ToolTip="Défaut en attente (mode 07) : détecté récemment, pas encore confirmé.">
                                                 <TextBlock Text="En attente" Style="{StaticResource BadgeText}" />
                                             </Border>
-                                            <Border Style="{StaticResource Badge}" Background="{StaticResource PermanentBrush}"
+                                            <Border Style="{StaticResource StatusBadge}" Background="{StaticResource PermanentBrush}"
                                                     Visibility="{Binding IsPermanent, Converter={StaticResource BoolToVisibility}}"
                                                     ToolTip="Défaut permanent (mode 0A) : ne s'efface pas avec un outil, disparaît quand le véhicule a revalidé le test.">
                                                 <TextBlock Text="Permanent" Style="{StaticResource BadgeText}" />
                                             </Border>
-                                            <Border Style="{StaticResource Badge}" Background="{StaticResource NeutralBrush}"
+                                            <Border Style="{StaticResource StatusBadge}" Background="{StaticResource NeutralBrush}"
                                                     Visibility="{Binding IsManufacturerSpecific, Converter={StaticResource BoolToVisibility}}"
                                                     ToolTip="Code propre au constructeur : sa signification exacte dépend de la marque.">
                                                 <TextBlock Text="Constructeur" Style="{StaticResource BadgeText}" />

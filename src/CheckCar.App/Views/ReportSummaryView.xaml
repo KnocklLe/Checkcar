@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:CheckCar.App.ViewModels"
              xmlns:views="clr-namespace:CheckCar.App.Views"
+             xmlns:controls="clr-namespace:CheckCar.App.Controls"
              xmlns:checkup="clr-namespace:CheckCar.Core.Checkup;assembly=CheckCar.Core"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:ReportSummary}"
@@ -38,18 +39,37 @@
     <StackPanel>
 
         <!-- Verdict -->
-        <Border CornerRadius="8" Margin="0,0,12,12" Padding="0"
-                BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+        <Border Style="{StaticResource StatusBanner}"
                 Background="{Binding Verdict, Converter={StaticResource StatusBrush}, ConverterParameter=Background}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Width="5" CornerRadius="3" Margin="8,12,0,12"
+                <Border Width="4" CornerRadius="2" Margin="8,12,0,12"
                         Background="{Binding Verdict, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
-                <StackPanel Grid.Column="1" Margin="14,14,16,16">
-                    <TextBlock Text="{Binding VerdictTitle}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"
+                <controls:WarningLight Grid.Column="1" IconSize="22" VerticalAlignment="Center" Margin="14,12,0,12">
+                    <controls:WarningLight.Style>
+                        <Style TargetType="controls:WarningLight" BasedOn="{StaticResource {x:Type controls:WarningLight}}">
+                            <Setter Property="Glyph" Value="&#xE930;" />
+                            <Setter Property="State" Value="Ok" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Verdict}" Value="Watch">
+                                    <Setter Property="Glyph" Value="&#xE7BA;" />
+                                    <Setter Property="State" Value="Warning" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Verdict}" Value="Repair">
+                                    <Setter Property="Glyph" Value="&#xE7BA;" />
+                                    <Setter Property="State" Value="Danger" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </controls:WarningLight.Style>
+                </controls:WarningLight>
+                <StackPanel Grid.Column="2" Margin="14,14,16,16">
+                    <TextBlock Text="{Binding VerdictTitle}" FontFamily="{StaticResource DisplayFont}"
+                               FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"
                                Foreground="{Binding Verdict, Converter={StaticResource StatusBrush}}" />
                     <TextBlock Text="{Binding VerdictSummary}" FontSize="14" Margin="0,4,0,0" TextWrapping="Wrap" />
                     <TextBlock Style="{StaticResource CardDetail}" Text="{Binding KeyFacts}" Margin="0,6,0,0" />
@@ -88,7 +108,7 @@
                                 <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" VerticalAlignment="Center" HorizontalAlignment="Left"
                                            Fill="{Binding Level, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
                                 <TextBlock Grid.Column="1" Text="{Binding Ecu}" Margin="0,0,16,0" />
-                                <TextBlock Grid.Column="2" Text="{Binding Vin, TargetNullValue='—'}" FontFamily="Consolas" Margin="0,0,16,0" />
+                                <TextBlock Grid.Column="2" Text="{Binding Vin, TargetNullValue='—'}" FontFamily="{StaticResource MonoFont}" Margin="0,0,16,0" />
                                 <TextBlock Grid.Column="3" Text="{Binding StateText}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
                                            Foreground="{Binding Level, Converter={StaticResource StatusBrush}}" />
                             </Grid>
@@ -140,7 +160,7 @@
                                     <StackPanel Grid.Column="1">
                                         <TextBlock Style="{StaticResource Muted}" Text="{Binding StepText}" />
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                        <TextBlock Text="{Binding CodesText}" FontFamily="Consolas" FontSize="12" Margin="0,2,0,0"
+                                        <TextBlock Text="{Binding CodesText}" FontFamily="{StaticResource MonoFont}" FontSize="12" Margin="0,2,0,0"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                         <TextBlock Style="{StaticResource Muted}" Text="{Binding Detail}" Margin="0,2,0,0" />
                                         <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" FontSize="13">
@@ -185,7 +205,7 @@
                                             </Grid.ColumnDefinitions>
                                             <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" VerticalAlignment="Center" HorizontalAlignment="Left"
                                                        Fill="{Binding Level, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Code}" FontFamily="Consolas" FontWeight="Bold" Margin="0,0,12,0" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Code}" FontFamily="{StaticResource MonoFont}" FontWeight="Bold" Margin="0,0,12,0" />
                                             <TextBlock Grid.Column="2" Text="{Binding Description}" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
                                             <TextBlock Grid.Column="3" Text="{Binding KindText}" FontSize="12" FontWeight="SemiBold"
                                                        Foreground="{Binding Level, Converter={StaticResource StatusBrush}}" />
@@ -229,9 +249,9 @@
                                                 <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" VerticalAlignment="Center" HorizontalAlignment="Left"
                                                            Fill="{Binding Level, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
                                                 <TextBlock Grid.Column="1" Text="{Binding Name}" TextWrapping="Wrap" Margin="0,0,8,0" />
-                                                <TextBlock Grid.Column="2" Text="{Binding Before}" Typography.NumeralAlignment="Tabular" />
-                                                <TextBlock Grid.Column="3" Text="{Binding After}" Typography.NumeralAlignment="Tabular" />
-                                                <TextBlock Grid.Column="4" Text="{Binding Change}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
+                                                <TextBlock Grid.Column="2" Text="{Binding Before}" FontFamily="{StaticResource DisplayFont}" Typography.NumeralAlignment="Tabular" />
+                                                <TextBlock Grid.Column="3" Text="{Binding After}" FontFamily="{StaticResource DisplayFont}" Typography.NumeralAlignment="Tabular" />
+                                                <TextBlock Grid.Column="4" Text="{Binding Change}" FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
                                                            Foreground="{Binding Level, Converter={StaticResource StatusBrush}}" />
                                                 <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Style="{StaticResource Muted}"
                                                            Text="{Binding Comment}" Margin="0,1,0,0"
@@ -274,7 +294,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontSize="15" FontWeight="Bold"
+                                    <TextBlock Text="{Binding Code}" FontFamily="{StaticResource MonoFont}" FontSize="15" FontWeight="Bold"
                                                Margin="0,0,16,0" />
                                     <StackPanel Grid.Column="1" Margin="0,0,16,0">
                                         <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
@@ -338,7 +358,7 @@
                                                         <ColumnDefinition Width="*" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
-                                                    <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontWeight="Bold"
+                                                    <TextBlock Text="{Binding Code}" FontFamily="{StaticResource MonoFont}" FontWeight="Bold"
                                                                Margin="0,0,14,0" />
                                                     <StackPanel Grid.Column="1" Margin="0,0,14,0">
                                                         <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
@@ -398,9 +418,11 @@
                                             <ColumnDefinition Width="Auto" SharedSizeGroup="Comment" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-                                        <TextBlock Grid.Column="1" Text="{Binding AverageText}" FontWeight="SemiBold"
+                                        <TextBlock Grid.Column="1" Text="{Binding AverageText}" FontFamily="{StaticResource DisplayFont}"
+                                                   FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
                                                    Margin="16,0,0,0" HorizontalAlignment="Right" />
-                                        <TextBlock Grid.Column="2" Text="{Binding RangeText}" Margin="16,0,0,0"
+                                        <TextBlock Grid.Column="2" Text="{Binding RangeText}" FontFamily="{StaticResource DisplayFont}"
+                                                   Typography.NumeralAlignment="Tabular" Margin="16,0,0,0"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                         <TextBlock Grid.Column="3" Text="{Binding Comment}" Margin="16,0,0,0" MaxWidth="200"
                                                    TextWrapping="Wrap"

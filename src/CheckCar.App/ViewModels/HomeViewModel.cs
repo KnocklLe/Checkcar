@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
+using CheckCar.App.Controls;
 using CheckCar.App.Services;
 using CheckCar.Core.Checkup;
 using CheckCar.Core.Elm327;
@@ -47,6 +48,9 @@ public sealed partial class HomeViewModel : ObservableObject
     [ObservableProperty]
     private AdapterReport? _adapterWarning;
 
+    [ObservableProperty]
+    private WarningLightState _adapterLightState = WarningLightState.Off;
+
     // ------------------------------------------------------------------ voyant moteur
 
     [ObservableProperty]
@@ -58,7 +62,13 @@ public sealed partial class HomeViewModel : ObservableObject
     [ObservableProperty]
     private string _milDetail = "État du voyant non communiqué";
 
+    [ObservableProperty]
+    private WarningLightState _milLightState = WarningLightState.Off;
+
     // ------------------------------------------------------------------ batterie
+
+    [ObservableProperty]
+    private double? _batteryVoltage;
 
     [ObservableProperty]
     private string _batteryText = "—";
@@ -68,6 +78,9 @@ public sealed partial class HomeViewModel : ObservableObject
 
     [ObservableProperty]
     private BatteryLevel _batteryLevel = BatteryLevel.Unknown;
+
+    [ObservableProperty]
+    private WarningLightState _batteryLightState = WarningLightState.Off;
 
     // ------------------------------------------------------------------ dernier check-up
 
@@ -79,6 +92,9 @@ public sealed partial class HomeViewModel : ObservableObject
 
     [ObservableProperty]
     private CheckupVerdict? _lastCheckupVerdict;
+
+    [ObservableProperty]
+    private WarningLightState _checkupLightState = WarningLightState.Off;
 
     // ------------------------------------------------------------------ navigation
 
@@ -123,10 +139,14 @@ public sealed partial class HomeViewModel : ObservableObject
             VehicleTitle = "Véhicule connecté";
             VinText = null;
             AdapterWarning = null;
+            AdapterLightState = WarningLightState.Off;
             MilOn = false;
             MilText = "Inconnu";
             MilDetail = "État du voyant non communiqué";
+            MilLightState = WarningLightState.Off;
+            BatteryVoltage = null;
             BatteryLevel = BatteryLevel.Unknown;
+            BatteryLightState = WarningLightState.Off;
             BatteryText = "—";
             BatteryDetail = "Tension non disponible";
             return;
@@ -148,6 +168,13 @@ public sealed partial class HomeViewModel : ObservableObject
 
         // Bandeau adaptateur uniquement si le verdict n'est pas le meilleur
         AdapterWarning = info.Adapter is { Verdict: not AdapterVerdict.Good } report ? report : null;
+        AdapterLightState = info.Adapter?.Verdict switch
+        {
+            AdapterVerdict.Poor => WarningLightState.Danger,
+            AdapterVerdict.Limited => WarningLightState.Warning,
+            AdapterVerdict.Good => WarningLightState.Ok,
+            _ => WarningLightState.Off,
+        };
 
         // Voyant moteur (mêmes textes que ConnectionViewModel.ShowStatus)
         if (info.Status is { } st)
@@ -160,17 +187,29 @@ public sealed partial class HomeViewModel : ObservableObject
                 1 => "1 code défaut confirmé",
                 var n => $"{n} codes défaut confirmés",
             };
+            MilLightState = st.MilOn ? WarningLightState.Danger
+                : st.DtcCount > 0 ? WarningLightState.Warning
+                : WarningLightState.Ok;
         }
         else
         {
             MilOn = false;
             MilText = "Inconnu";
             MilDetail = "Le véhicule n'a pas répondu au PID 01 01.";
+            MilLightState = WarningLightState.Off;
         }
 
         // Batterie (même évaluation que ConnectionViewModel.ShowResults)
+        BatteryVoltage = info.BatteryVoltage;
         var (level, text) = BatteryAssessment.Assess(info.BatteryVoltage);
         BatteryLevel = level;
+        BatteryLightState = level switch
+        {
+            BatteryLevel.Good or BatteryLevel.Charging => WarningLightState.Ok,
+            BatteryLevel.Weak => WarningLightState.Warning,
+            BatteryLevel.Low or BatteryLevel.Overcharge => WarningLightState.Danger,
+            _ => WarningLightState.Off,
+        };
         BatteryText = info.BatteryVoltage is { } v ? v.ToString("0.0", Fr) + " V" : "—";
         BatteryDetail = text;
     }
@@ -208,6 +247,12 @@ public sealed partial class HomeViewModel : ObservableObject
 
         var report = match.Report;
         LastCheckupVerdict = report.Verdict;
+        CheckupLightState = report.Verdict switch
+        {
+            CheckupVerdict.Repair => WarningLightState.Danger,
+            CheckupVerdict.Watch => WarningLightState.Warning,
+            _ => WarningLightState.Ok,
+        };
         LastCheckupTitle = report.VerdictTitle;
         var dateText = report.Date.ToString("dd/MM/yyyy 'à' HH'h'mm", Fr);
         var codesText = !report.CodesRead ? "codes non lus"
@@ -222,6 +267,7 @@ public sealed partial class HomeViewModel : ObservableObject
     private void ResetLastCheckup()
     {
         LastCheckupVerdict = null;
+        CheckupLightState = WarningLightState.Off;
         LastCheckupTitle = "Aucun bilan enregistré";
         LastCheckupDetail = "Lancez un check-up pour garder un suivi.";
     }

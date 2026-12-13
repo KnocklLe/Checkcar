@@ -13,7 +13,8 @@ namespace CheckCar.App.Controls;
 public sealed class TimeSeriesChart : FrameworkElement
 {
     private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
-    private static readonly Typeface Font = new("Segoe UI");
+    private static readonly FontFamily BodyFamily = new("Segoe UI Variable, Segoe UI");
+    private static readonly FontFamily DisplayFamily = new("Bahnschrift, Segoe UI Variable, Segoe UI");
 
     private Point? _hover;
 
@@ -187,8 +188,21 @@ public sealed class TimeSeriesChart : FrameworkElement
         dc.PushClip(new RectangleGeometry(new Rect(plot.Left, plot.Top - 6, plot.Width + 8, plot.Height + 12)));
         if (!Compact)
         {
-            var wash = LineBrush.Clone();
-            wash.Opacity = 0.10;
+            Brush wash;
+            if (LineBrush is SolidColorBrush scb)
+            {
+                var c = scb.Color;
+                wash = new LinearGradientBrush(
+                    Color.FromArgb(56, c.R, c.G, c.B),
+                    Color.FromArgb(0, c.R, c.G, c.B),
+                    new Point(0, 0), new Point(0, 1));
+            }
+            else
+            {
+                wash = LineBrush.Clone();
+                wash.Opacity = 0.16;
+            }
+
             wash.Freeze();
             dc.DrawGeometry(wash, null, area);
         }
@@ -223,7 +237,7 @@ public sealed class TimeSeriesChart : FrameworkElement
             return;
 
         // Étiquette de la dernière valeur, à droite du point
-        var label = Text(FormatValue(last.Value), TextBrush, 12, dpi, FontWeights.SemiBold);
+        var label = NumericText(FormatValue(last.Value), TextBrush, 12.5, dpi, FontWeights.SemiBold);
         dc.DrawText(label, new Point(endPoint.X + 10, Math.Clamp(endPoint.Y - label.Height / 2, 0, h - label.Height)));
 
         if (_hover is { } hover && plot.Contains(new Point(hover.X, plot.Top + 1)))
@@ -247,7 +261,7 @@ public sealed class TimeSeriesChart : FrameworkElement
             var y = Snap(plot.Bottom - (v - lo) / (hi - lo) * plot.Height);
             if (Math.Abs(v - lo) > step / 2)
                 dc.DrawLine(gridPen, new Point(plot.Left, y), new Point(plot.Right, y));
-            var t = Text(v.ToString("N" + decimals, Fr), MutedTextBrush, 11, dpi);
+            var t = NumericText(v.ToString("N" + decimals, Fr), MutedTextBrush, 11, dpi);
             dc.DrawText(t, new Point(plot.Left - 8 - t.Width, y - t.Height / 2));
         }
 
@@ -313,7 +327,7 @@ public sealed class TimeSeriesChart : FrameworkElement
 
         // Info-bulle : la valeur d'abord, puis le moment.
         var ago = series.Points[^1].Seconds - p.Seconds;
-        var value = Text(FormatValue(p.Value), TextBrush, 13, dpi, FontWeights.SemiBold);
+        var value = NumericText(FormatValue(p.Value), TextBrush, 14, dpi, FontWeights.SemiBold);
         var when = Text(ElapsedTime ? "à " + Clock(p.Seconds) : ago < 0.05 ? "maintenant" : $"il y a {ago.ToString("0.0", Fr)} s",
             MutedTextBrush, 11, dpi);
         var boxW = Math.Max(value.Width, when.Width) + 20;
@@ -359,7 +373,12 @@ public sealed class TimeSeriesChart : FrameworkElement
 
     private FormattedText Text(string s, Brush brush, double size, double dpi, FontWeight? weight = null) =>
         new(s, Fr, FlowDirection.LeftToRight,
-            new Typeface(Font.FontFamily, FontStyles.Normal, weight ?? FontWeights.Normal, FontStretches.Normal),
+            new Typeface(BodyFamily, FontStyles.Normal, weight ?? FontWeights.Normal, FontStretches.Normal),
+            size, brush, dpi);
+
+    private FormattedText NumericText(string s, Brush brush, double size, double dpi, FontWeight? weight = null) =>
+        new(s, Fr, FlowDirection.LeftToRight,
+            new Typeface(DisplayFamily, FontStyles.Normal, weight ?? FontWeights.Normal, FontStretches.Normal),
             size, brush, dpi);
 
     private void DrawCentered(DrawingContext dc, string s, Brush brush, double size, Rect area, double dpi)

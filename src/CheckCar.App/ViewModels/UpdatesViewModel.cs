@@ -43,7 +43,7 @@ public sealed partial class UpdatesViewModel : ObservableObject
 
     public string InstallLabel => $"Installer la version {AvailableVersion} et redémarrer";
 
-    public string BannerText => $"🔄  CheckCar {AvailableVersion} est disponible.";
+    public string BannerText => $"CheckCar {AvailableVersion} est disponible.";
 
     public string? BuiltInText => UpdateService.BuiltInSource is { } s
         ? $"Adresse intégrée à cette version : {s} (laissez le champ vide pour l'utiliser)."

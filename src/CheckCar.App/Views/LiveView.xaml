@@ -26,22 +26,62 @@
         <StackPanel Grid.Row="1" Margin="0,0,12,12">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
-                    <Button Content="Exporter en CSV…" Margin="0,0,8,0" Command="{Binding ExportCsvCommand}"
-                            ToolTip="Disponible en pause. Fichier lisible par Excel." ToolTipService.ShowOnDisabled="True" />
-                    <Button Content="Effacer l'historique" Margin="0,0,12,0" Command="{Binding ClearHistoryCommand}" />
+                    <Button Margin="0,0,8,0" Command="{Binding ExportCsvCommand}"
+                            ToolTip="Disponible en pause. Fichier lisible par Excel." ToolTipService.ShowOnDisabled="True">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE8A5;" FontSize="13" Margin="0,0,6,0" />
+                            <TextBlock Text="Exporter en CSV…" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Margin="0,0,12,0" Command="{Binding ClearHistoryCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE74D;" FontSize="13" Margin="0,0,6,0" />
+                            <TextBlock Text="Effacer l'historique" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                     <TextBlock Text="Fenêtre" VerticalAlignment="Center" Margin="0,0,6,0"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     <ComboBox Width="96" ItemsSource="{Binding WindowOptions}" SelectedItem="{Binding WindowSeconds}"
                               ItemStringFormat="{}{0} s" />
                 </WrapPanel>
                 <WrapPanel>
-                    <Button Content="▶  Démarrer" MinWidth="120" Margin="0,0,8,0"
+                    <Button MinWidth="120" Margin="0,0,8,0"
                             Style="{DynamicResource AccentButtonStyle}" Command="{Binding StartCommand}"
-                            Visibility="{Binding IsRunning, Converter={StaticResource InverseBoolToVisibility}}" />
-                    <Button Content="⏸  Pause" MinWidth="120" Margin="0,0,8,0" Command="{Binding StopCommand}"
-                            Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Content="{Binding RecordLabel}" MinWidth="200" Margin="0,0,8,0" Command="{Binding ToggleRecordingCommand}"
-                            ToolTip="Enregistre toutes les mesures cochées pendant le trajet, pour les revoir dans la page « Trajets ». Les autres pages sont verrouillées pendant l'enregistrement." />
+                            Visibility="{Binding IsRunning, Converter={StaticResource InverseBoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE768;" FontSize="13" Margin="0,0,6,0" />
+                            <TextBlock Text="Démarrer" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button MinWidth="120" Margin="0,0,8,0" Command="{Binding StopCommand}"
+                            Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE769;" FontSize="13" Margin="0,0,6,0" />
+                            <TextBlock Text="Pause" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button MinWidth="200" Margin="0,0,8,0" Command="{Binding ToggleRecordingCommand}"
+                            ToolTip="Enregistre toutes les mesures cochées pendant le trajet, pour les revoir dans la page « Trajets ». Les autres pages sont verrouillées pendant l'enregistrement.">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="9" Height="9" Fill="{StaticResource DangerBrush}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                     Visibility="{Binding IsRecording, Converter={StaticResource InverseBoolToVisibility}}" />
+                            <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE71A;" FontSize="12" Margin="0,0,8,0"
+                                       Foreground="{StaticResource DangerTextBrush}"
+                                       Visibility="{Binding IsRecording, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="Enregistrer un trajet" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsRecording}" Value="True">
+                                                <Setter Property="Text" Value="Arrêter l'enregistrement" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </Button>
                 </WrapPanel>
             </DockPanel>
             <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Text="{Binding RecordingStatus}" FontWeight="SemiBold"
@@ -89,10 +129,14 @@
 
                         <!-- Filtre rapide des mesures -->
                         <Grid Margin="0,8,0,0">
-                            <TextBox x:Name="PidFilterBox" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox x:Name="PidFilterBox" Padding="28,6,8,6"
+                                     Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
                                      ToolTip="Filtrer les mesures par nom ou catégorie" />
+                            <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE721;" FontSize="12"
+                                       HorizontalAlignment="Left" Margin="10,0,0,0" IsHitTestVisible="False"
+                                       Foreground="{DynamicResource DashboardTextMutedBrush}" />
                             <TextBlock Text="Filtrer une mesure…" IsHitTestVisible="False"
-                                       Margin="10,0,0,0" VerticalAlignment="Center"
+                                       Margin="29,0,0,0" VerticalAlignment="Center"
                                        Foreground="{DynamicResource TextFillColorTertiaryBrush}">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
@@ -138,6 +182,48 @@
                         <TextBlock TextWrapping="Wrap"
                                    Text="Ce véhicule n'annonce aucune mesure connue de CheckCar en mode 01." />
                     </Border>
+
+                    <!-- Bandeau de jauges circulaires pour les mesures vedettes cochées -->
+                    <ItemsControl ItemsSource="{Binding FeaturedGauges}"
+                                  Visibility="{Binding HasFeaturedGauges, Converter={StaticResource BoolToVisibility}}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:FeaturedGaugeItem}">
+                                <Border Padding="12,10" ToolTip="Afficher cette mesure dans le graphique">
+                                    <Border.Style>
+                                        <Style TargetType="Border" BasedOn="{StaticResource MetricTile}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Pid.IsFocused}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{StaticResource DashboardAccentBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <Border.InputBindings>
+                                        <MouseBinding Gesture="LeftClick"
+                                                      Command="{Binding DataContext.FocusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      CommandParameter="{Binding Pid}" />
+                                    </Border.InputBindings>
+                                    <controls:Gauge Width="134" Height="134"
+                                                    Value="{Binding Pid.NumericValue}"
+                                                    Minimum="{Binding Minimum}"
+                                                    Maximum="{Binding Maximum}"
+                                                    LowDanger="{Binding LowDanger}"
+                                                    LowWarning="{Binding LowWarning}"
+                                                    HighWarning="{Binding HighWarning}"
+                                                    HighDanger="{Binding HighDanger}"
+                                                    Unit="{Binding Unit}"
+                                                    Label="{Binding Label}"
+                                                    Format="{Binding Format}"
+                                                    TickCount="{Binding TickCount}" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
                     <!-- Graphique de la mesure choisie -->
                     <Border Style="{StaticResource Card}" Visibility="{Binding HasFocus, Converter={StaticResource BoolToVisibility}}">
@@ -201,13 +287,12 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:LivePidViewModel}">
-                                <Border Width="214" Cursor="Hand" Padding="14,12"
-                                        ToolTip="Afficher cette mesure dans le graphique">
+                                <Border Width="214" ToolTip="Afficher cette mesure dans le graphique">
                                     <Border.Style>
-                                        <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                                        <Style TargetType="Border" BasedOn="{StaticResource MetricTile}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsFocused}" Value="True">
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource ChartSeriesBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{StaticResource DashboardAccentBrush}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -222,7 +307,9 @@
                                                    TextTrimming="CharacterEllipsis"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                         <TextBlock Margin="0,2,0,0">
-                                            <Run Text="{Binding ValueText, Mode=OneWay}" FontSize="26" FontWeight="SemiBold" />
+                                            <Run Text="{Binding ValueText, Mode=OneWay}" FontFamily="{StaticResource DisplayFont}"
+                                                 FontSize="27" FontWeight="SemiBold" />
+                                            <Run Text=" " />
                                             <Run Text="{Binding Unit, Mode=OneWay}" FontSize="13"
                                                  Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                         </TextBlock>
@@ -232,6 +319,7 @@
                                                                   MinSpan="{Binding Definition.MinSpan}"
                                                                   WindowSeconds="{Binding DataContext.WindowSeconds, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                         <TextBlock Text="{Binding RangeText}" FontSize="11"
+                                                   FontFamily="{StaticResource DisplayFont}"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                     </StackPanel>
                                 </Border>

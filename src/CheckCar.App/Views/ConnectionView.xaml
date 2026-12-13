@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:CheckCar.App.ViewModels"
+             xmlns:controls="clr-namespace:CheckCar.App.Controls"
              xmlns:elm="clr-namespace:CheckCar.Core.Elm327;assembly=CheckCar.Core"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:ConnectionViewModel}"
@@ -66,14 +67,20 @@
                     <Border Style="{StaticResource Card}"
                             Visibility="{Binding HasSavedConnection, Converter={StaticResource BoolToVisibility}}">
                         <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="⚡  Reconnecter"
+                            <Button DockPanel.Dock="Right"
                                     MinWidth="170" Padding="18,10" FontSize="15"
                                     VerticalAlignment="Center" Margin="16,0,0,0"
                                     Style="{DynamicResource AccentButtonStyle}"
-                                    Command="{Binding QuickConnectCommand}" />
+                                    Command="{Binding QuickConnectCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE945;" FontSize="15" Margin="0,0,8,0" />
+                                    <TextBlock Text="Reconnecter" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Connexion rapide" Style="{StaticResource CardTitle}" />
-                                <TextBlock Text="{Binding SavedConnectionTitle}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="CONNEXION RAPIDE" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="{Binding SavedConnectionTitle}" FontFamily="{StaticResource DisplayFont}"
+                                           FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding SavedConnectionDetail}" Style="{StaticResource CardDetail}"
                                            Visibility="{Binding SavedConnectionDetail, Converter={StaticResource NullToVisibility}}" />
                                 <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
@@ -115,11 +122,21 @@
                                             <TextBlock Text="Port" Style="{StaticResource CardTitle}" />
                                             <ComboBox Width="340" ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" />
                                         </StackPanel>
-                                        <Button Content="Actualiser" Command="{Binding RefreshPortsCommand}"
-                                                VerticalAlignment="Bottom" Margin="0,0,8,8" />
-                                        <Button Content="Détecter l'adaptateur" Command="{Binding DetectAdapterCommand}"
+                                        <Button Command="{Binding RefreshPortsCommand}"
+                                                VerticalAlignment="Bottom" Margin="0,0,8,8">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE72C;" FontSize="13" Margin="0,0,6,0" />
+                                                <TextBlock Text="Actualiser" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Command="{Binding DetectAdapterCommand}"
                                                 VerticalAlignment="Bottom" Margin="0,0,0,8"
-                                                ToolTip="Essaie tous les ports COM pour trouver votre adaptateur ELM327 et se connecter." />
+                                                ToolTip="Essaie tous les ports COM pour trouver votre adaptateur ELM327 et se connecter.">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE721;" FontSize="13" Margin="0,0,6,0" />
+                                                <TextBlock Text="Détecter l'adaptateur" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
                                     </WrapPanel>
                                     <TextBlock Style="{StaticResource Muted}"
                                                Text="En Bluetooth, appairez d'abord l'adaptateur dans les paramètres Windows : il apparaît ensuite comme un port COM."
@@ -182,18 +199,39 @@
                 <StackPanel Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}">
 
                     <!-- Bandeau compact de connexion active -->
-                    <Border Style="{StaticResource Card}" Padding="16,12">
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                                <Button Content="Voir les codes défaut" Margin="0,0,8,0"
-                                        Style="{DynamicResource AccentButtonStyle}"
-                                        Command="{Binding ShowDtcCommand}" />
-                                <Button Content="Se déconnecter" Command="{Binding DisconnectCommand}" />
-                            </StackPanel>
-                            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"
+                    <Border Style="{StaticResource StatusBanner}" Background="{StaticResource OkSurfaceBrush}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="4" CornerRadius="2" Margin="8,10,0,10"
+                                    Background="{StaticResource OkBrush}" />
+                            <controls:WarningLight Grid.Column="1" Glyph="&#xE839;" State="Ok" IconSize="18"
+                                                   VerticalAlignment="Center" Margin="12,10,0,10" />
+                            <TextBlock Grid.Column="2" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Margin="12,12,12,12"
                                        Foreground="{StaticResource OkTextBrush}"
-                                       Text="{Binding StatusMessage, StringFormat='●  {0}'}" />
-                        </DockPanel>
+                                       Text="{Binding StatusMessage}" />
+                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
+                                <Button Margin="0,0,8,0"
+                                        Style="{DynamicResource AccentButtonStyle}"
+                                        Command="{Binding ShowDtcCommand}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE7BA;" FontSize="13" Margin="0,0,6,0" />
+                                        <TextBlock Text="Voir les codes défaut" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Command="{Binding DisconnectCommand}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE7E8;" FontSize="13" Margin="0,0,6,0" />
+                                        <TextBlock Text="Se déconnecter" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
                     </Border>
 
                     <!-- Cartes résultat principales -->
@@ -207,8 +245,13 @@
                         <!-- Véhicule -->
                         <Border Grid.Column="0" Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="🚗  Véhicule (VIN)" Style="{StaticResource CardTitle}" />
-                                <TextBlock Text="{Binding Vin}" Style="{StaticResource CardValue}" FontFamily="Consolas" />
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE804;" FontSize="13" Margin="0,0,6,0"
+                                               Foreground="{DynamicResource DashboardAccentBrush}" />
+                                    <TextBlock Text="VÉHICULE (VIN)" Style="{StaticResource CardTitle}" Margin="0" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Vin}" Style="{StaticResource CardValue}"
+                                           FontFamily="{StaticResource MonoFont}" FontSize="20" />
                                 <TextBlock Text="{Binding VinDetails}" Style="{StaticResource CardDetail}" />
                             </StackPanel>
                         </Border>
@@ -216,7 +259,11 @@
                         <!-- Voyant moteur -->
                         <Border Grid.Column="1" Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="Voyant moteur" Style="{StaticResource CardTitle}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE7BA;" FontSize="13" Margin="0,0,6,0"
+                                               Foreground="{DynamicResource DashboardTextSecondaryBrush}" />
+                                    <TextBlock Text="VOYANT MOTEUR" Style="{StaticResource CardTitle}" Margin="0" />
+                                </StackPanel>
                                 <TextBlock Text="{Binding MilText}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource CardValue}">
@@ -239,7 +286,11 @@
                         <!-- Batterie -->
                         <Border Grid.Column="2" Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="🔋  Batterie" Style="{StaticResource CardTitle}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE83F;" FontSize="13" Margin="0,0,6,0"
+                                               Foreground="{StaticResource OkTextBrush}" />
+                                    <TextBlock Text="BATTERIE" Style="{StaticResource CardTitle}" Margin="0" />
+                                </StackPanel>
                                 <TextBlock Text="{Binding BatteryText}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource CardValue}">
@@ -273,8 +324,10 @@
                                   Background="Transparent" BorderThickness="0" Padding="0">
                             <Expander.Header>
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="🔧  Vérification de l'adaptateur : " FontWeight="SemiBold" />
-                                    <TextBlock Text="{Binding Adapter.Title}" FontWeight="SemiBold"
+                                    <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE90F;" FontSize="14" Margin="0,0,8,0"
+                                               Foreground="{DynamicResource DashboardTextSecondaryBrush}" />
+                                    <TextBlock Text="Vérification de l'adaptateur : " FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Adapter.Title}" FontWeight="SemiBold" VerticalAlignment="Center"
                                                Foreground="{Binding Adapter.Verdict, Converter={StaticResource StatusBrush}}" />
                                 </StackPanel>
                             </Expander.Header>
@@ -298,7 +351,7 @@
                                                         <ColumnDefinition Width="*" />
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Text="{Binding Name}" Margin="0,0,16,0" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding Command}" FontFamily="Consolas" Margin="0,0,16,0"
+                                                    <TextBlock Grid.Column="1" Text="{Binding Command}" FontFamily="{StaticResource MonoFont}" Margin="0,0,16,0"
                                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                                     <TextBlock Grid.Column="2" Text="{Binding StateText}" FontWeight="SemiBold" Margin="0,0,16,0"
                                                                Foreground="{Binding Supported, Converter={StaticResource StatusBrush}}" />
@@ -362,10 +415,15 @@
         <Expander Grid.Row="3" Header="Journal des échanges avec l'adaptateur" Margin="0,4,12,0">
             <DockPanel Margin="0,8,0,0">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                    <Button Content="Copier" Command="{Binding CopyLogCommand}" Margin="0,0,8,0" />
+                    <Button Command="{Binding CopyLogCommand}" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE8C8;" FontSize="13" Margin="0,0,6,0" />
+                            <TextBlock Text="Copier" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                     <Button Content="Effacer" Command="{Binding ClearLogCommand}" />
                 </StackPanel>
-                <ListBox ItemsSource="{Binding Log}" Height="200" FontFamily="Consolas" FontSize="12"
+                <ListBox ItemsSource="{Binding Log}" Height="200" FontFamily="{StaticResource MonoFont}" FontSize="12"
                          VirtualizingPanel.IsVirtualizing="True">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">

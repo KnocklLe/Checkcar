@@ -41,6 +41,9 @@ public sealed partial class LivePidViewModel(LiveRequest request, Action<LivePid
     private bool _isFocused;
 
     [ObservableProperty]
+    private double? _numericValue;
+
+    [ObservableProperty]
     private string _valueText = "—";
 
     [ObservableProperty]
@@ -55,6 +58,7 @@ public sealed partial class LivePidViewModel(LiveRequest request, Action<LivePid
     {
         Series.Add(seconds, value);
         LastValue = value;
+        NumericValue = value;
         if (value < _min) _min = value;
         if (value > _max) _max = value;
         ValueText = Definition.Format(value);
@@ -66,12 +70,29 @@ public sealed partial class LivePidViewModel(LiveRequest request, Action<LivePid
     {
         Series.Clear();
         LastValue = null;
+        NumericValue = null;
         _min = double.MaxValue;
         _max = double.MinValue;
         ValueText = "—";
         RangeText = null;
         Revision++;
     }
+}
+
+/// <summary>Jauge circulaire vedette affichée en haut de Données en direct quand le PID correspondant est coché.</summary>
+public sealed record FeaturedGaugeItem(
+    LivePidViewModel Pid,
+    string Label,
+    double Minimum,
+    double Maximum,
+    double LowDanger = double.NaN,
+    double LowWarning = double.NaN,
+    double HighWarning = double.NaN,
+    double HighDanger = double.NaN,
+    string Format = "N0",
+    int TickCount = 8)
+{
+    public string Unit => Pid.Unit;
 }
 
 /// <summary>Ligne de la vue tableau (la courbe en chiffres).</summary>
@@ -114,6 +135,11 @@ public sealed partial class LiveViewModel : ObservableObject
     public bool IsDiesel => _session.Info?.Status?.IsCompressionIgnition == true;
 
     public ObservableCollection<LivePidViewModel> Selected { get; } = [];
+
+    /// <summary>Jauges circulaires des mesures vedettes cochées (régime, vitesse, température, tension, turbo diesel).</summary>
+    public ObservableCollection<FeaturedGaugeItem> FeaturedGauges { get; } = [];
+
+    public bool HasFeaturedGauges => FeaturedGauges.Count > 0;
 
     public ObservableCollection<LiveTableRow> Table { get; } = [];
 
@@ -200,6 +226,7 @@ public sealed partial class LiveViewModel : ObservableObject
         HasNoPids = Available.Count == 0;
         OnPropertyChanged(nameof(IsDiesel));
         FilteredAvailable.Refresh();
+        RebuildFeaturedGauges();
         UpdateSelectionText();
     }
 
@@ -231,7 +258,38 @@ public sealed partial class LiveViewModel : ObservableObject
 
         if (Focused is null && pid.IsSelected)
             Focus(pid);
+        RebuildFeaturedGauges();
         UpdateSelectionText();
+    }
+
+    private void RebuildFeaturedGauges()
+    {
+        FeaturedGauges.Clear();
+        var diesel = IsDiesel;
+
+        void TryAdd(byte pidByte, string label, double min, double max,
+            double lowDanger = double.NaN, double lowWarning = double.NaN,
+            double highWarning = double.NaN, double highDanger = double.NaN,
+            string format = "N0", int ticks = 8)
+        {
+            var item = Selected.FirstOrDefault(p => p.Definition.Pid == pidByte);
+            if (item is not null)
+                FeaturedGauges.Add(new FeaturedGaugeItem(item, label, min, max, lowDanger, lowWarning, highWarning, highDanger, format, ticks));
+        }
+
+        TryAdd(0x0C, "RÉGIME", 0, diesel ? 6000 : 7000,
+            highWarning: diesel ? 4200 : 5500, highDanger: diesel ? 4800 : 6200,
+            format: "N0", ticks: diesel ? 6 : 7);
+        TryAdd(0x0D, "VITESSE", 0, 220, format: "N0", ticks: 11);
+        TryAdd(0x05, "LIQUIDE", 40, 130, highWarning: 102, highDanger: 110, format: "N0", ticks: 9);
+        TryAdd(0x42, "TENSION", 10, 16, lowDanger: 11.8, lowWarning: 12.3, highDanger: 14.9, format: "0.0", ticks: 6);
+        if (diesel)
+        {
+            TryAdd(0x0B, "ADMISSION", 80, 260, highWarning: 235, highDanger: 250, format: "N0", ticks: 9);
+            TryAdd(0x70, "ÉCART TURBO", -80, 80, lowDanger: -40, lowWarning: -20, highWarning: 20, highDanger: 40, format: "0", ticks: 8);
+        }
+
+        OnPropertyChanged(nameof(HasFeaturedGauges));
     }
 
     /// <summary>Conseil affiché sous les boutons de sélection rapide (après un clic).</summary>
@@ -347,7 +405,7 @@ public sealed partial class LiveViewModel : ObservableObject
         _recordingLock = _session.Reserve("Enregistrement du trajet");
         IsRecording = true;
         SavedTripText = null;
-        RecordingStatus = "⏺ Enregistrement… 0 s";
+        RecordingStatus = "● Enregistrement… 0 s";
         if (!IsRunning)
             Start();
     }
@@ -497,7 +555,7 @@ public sealed partial class LiveViewModel : ObservableObject
                     if (_recorder is { } recorder)
                     {
                         recorder.Add(seconds, values);
-                        RecordingStatus = $"⏺ Enregistrement… {TripSummary.FormatDuration(recorder.DurationSeconds)}";
+                        RecordingStatus = $"● Enregistrement… {TripSummary.FormatDuration(recorder.DurationSeconds)}";
                         if (recorder.IsFull)
                             FinishRecording();
                     }
@@ -576,6 +634,7 @@ public sealed partial class LiveViewModel : ObservableObject
         if (e.PropertyName == nameof(VehicleSession.Info))
         {
             OnPropertyChanged(nameof(IsDiesel));
+            RebuildFeaturedGauges();
             return;
         }
 
@@ -586,6 +645,8 @@ public sealed partial class LiveViewModel : ObservableObject
         Stop();
         Available.Clear();
         Selected.Clear();
+        FeaturedGauges.Clear();
+        OnPropertyChanged(nameof(HasFeaturedGauges));
         Table.Clear();
         _history.Clear();
         _clock.Reset();

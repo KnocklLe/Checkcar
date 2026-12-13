@@ -25,9 +25,19 @@
         <!-- Actions -->
         <StackPanel Grid.Row="1" Margin="0,0,12,12">
             <StackPanel Orientation="Horizontal">
-                <Button Content="Relire" MinWidth="120" Margin="0,0,8,0"
-                        Style="{DynamicResource AccentButtonStyle}" Command="{Binding ReadCommand}" />
-                <Button Content="Copier le bilan" Command="{Binding CopyCommand}" />
+                <Button MinWidth="120" Margin="0,0,8,0"
+                        Style="{DynamicResource AccentButtonStyle}" Command="{Binding ReadCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE72C;" FontSize="13" Margin="0,0,6,0" />
+                        <TextBlock Text="Relire" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding CopyCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE8C8;" FontSize="13" Margin="0,0,6,0" />
+                        <TextBlock Text="Copier le bilan" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
             <ProgressBar IsIndeterminate="True" Height="4" Margin="0,12,0,0"
                          Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
@@ -46,40 +56,56 @@
             <StackPanel Visibility="{Binding HasRead, Converter={StaticResource BoolToVisibility}}">
 
                 <!-- Verdict -->
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Text="{Binding VerdictTitle}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
+                <Border Style="{StaticResource StatusBanner}"
+                        Background="{Binding VerdictLevel, Converter={StaticResource StatusBrush}, ConverterParameter=Background}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="4" CornerRadius="2" Margin="8,12,0,12"
+                                Background="{Binding VerdictLevel, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
+                        <controls:WarningLight Grid.Column="1" IconSize="22" VerticalAlignment="Center" Margin="14,12,0,12">
+                            <controls:WarningLight.Style>
+                                <Style TargetType="controls:WarningLight" BasedOn="{StaticResource {x:Type controls:WarningLight}}">
+                                    <Setter Property="Glyph" Value="&#xE930;" />
+                                    <Setter Property="State" Value="Ok" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding VerdictLevel}" Value="Warning">
-                                            <Setter Property="Foreground" Value="{StaticResource WarnTextBrush}" />
+                                            <Setter Property="Glyph" Value="&#xE7BA;" />
+                                            <Setter Property="State" Value="Warning" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding VerdictLevel}" Value="Danger">
-                                            <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                            <Setter Property="Glyph" Value="&#xE7BA;" />
+                                            <Setter Property="State" Value="Danger" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <TextBlock Text="{Binding MilText}" FontSize="15" Margin="0,6,0,0">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding MilOn}" Value="True">
-                                            <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
-                                            <Setter Property="FontWeight" Value="SemiBold" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource CardDetail}" Text="{Binding VerdictDetail}" Margin="0,8,0,0" />
-                        <TextBlock Style="{StaticResource CardDetail}" Text="{Binding CountersText}"
-                                   Visibility="{Binding CountersText, Converter={StaticResource NullToVisibility}}" />
-                    </StackPanel>
+                            </controls:WarningLight.Style>
+                        </controls:WarningLight>
+                        <StackPanel Grid.Column="2" Margin="14,14,16,16">
+                            <TextBlock Text="{Binding VerdictTitle}" FontFamily="{StaticResource DisplayFont}"
+                                       FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Foreground="{Binding VerdictLevel, Converter={StaticResource StatusBrush}}" />
+                            <TextBlock Text="{Binding MilText}" FontSize="15" Margin="0,6,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding MilOn}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource CardDetail}" Text="{Binding VerdictDetail}" Margin="0,8,0,0" />
+                            <TextBlock Style="{StaticResource CardDetail}" Text="{Binding CountersText}"
+                                       Visibility="{Binding CountersText, Converter={StaticResource NullToVisibility}}" />
+                        </StackPanel>
+                    </Grid>
                 </Border>
 
                 <Grid>
@@ -116,13 +142,14 @@
                                                         </Style>
                                                     </Border.Style>
                                                     <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                               Foreground="White" FontSize="12" FontWeight="Bold">
+                                                               Foreground="{StaticResource DashboardOnAccentBrush}"
+                                                               FontFamily="{StaticResource IconFont}" FontSize="11">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
-                                                                <Setter Property="Text" Value="…" />
+                                                                <Setter Property="Text" Value="&#xE895;" />
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding IsComplete}" Value="True">
-                                                                        <Setter Property="Text" Value="✔" />
+                                                                        <Setter Property="Text" Value="&#xE73E;" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -266,18 +293,21 @@
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center"
                                                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                                                    <TextBlock Grid.Column="1" Text="{Binding ValueText}" FontWeight="SemiBold"
+                                                                    <TextBlock Grid.Column="1" Text="{Binding ValueText}"
+                                                                               FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold"
                                                                                Margin="16,0,0,0" TextAlignment="Right" VerticalAlignment="Center" />
-                                                                    <TextBlock Grid.Column="2" Text="{Binding LimitsText}" Margin="16,0,0,0" VerticalAlignment="Center"
+                                                                    <TextBlock Grid.Column="2" Text="{Binding LimitsText}"
+                                                                               FontFamily="{StaticResource DisplayFont}"
+                                                                               Margin="16,0,0,0" VerticalAlignment="Center"
                                                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                                                     <controls:RangeIndicator Grid.Column="3" Width="130" Margin="16,0,0,0" VerticalAlignment="Center"
                                                                                              Value="{Binding Value}" Minimum="{Binding Min}" Maximum="{Binding Max}"
                                                                                              OpenMaximum="{Binding OpenMaximum}" Passed="{Binding Passed}"
-                                                                                             TrackBrush="{DynamicResource ChartAxisBrush}"
-                                                                                             BandBrush="{DynamicResource ChartSeriesBrush}"
-                                                                                             MarkerBrush="{DynamicResource ChartSeriesBrush}"
+                                                                                             TrackBrush="{DynamicResource DashboardDividerBrush}"
+                                                                                             BandBrush="{StaticResource DashboardAccentBrush}"
+                                                                                             MarkerBrush="{StaticResource DashboardAccentBrush}"
                                                                                              FailBrush="{StaticResource DangerBrush}"
-                                                                                             TickBrush="{DynamicResource ChartTextMutedBrush}"
+                                                                                             TickBrush="{DynamicResource DashboardBorderStrongBrush}"
                                                                                              Visibility="{Binding HasLimits, Converter={StaticResource BoolToVisibility}}" />
                                                                     <TextBlock Grid.Column="4" Text="{Binding StatusText}" Margin="16,0,0,0" MinWidth="86"
                                                                                VerticalAlignment="Center" FontWeight="SemiBold">

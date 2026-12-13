@@ -30,12 +30,22 @@
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <!-- Action principale immédiatement visible sans défiler -->
-                        <Button Content="{Binding RunLabel}" HorizontalAlignment="Stretch" Padding="0,10" FontSize="15"
+                        <Button HorizontalAlignment="Stretch" Padding="12,10" FontSize="15"
                                 Style="{DynamicResource AccentButtonStyle}" Command="{Binding RunCommand}"
-                                ToolTip="Lit la batterie, les codes défaut, les autotests, les mesures moteur et les autres calculateurs, puis rédige le bilan" />
-                        <Button Content="Annuler" Margin="0,8,0,0" HorizontalAlignment="Stretch"
+                                ToolTip="Lit la batterie, les codes défaut, les autotests, les mesures moteur et les autres calculateurs, puis rédige le bilan">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE9D5;" FontSize="16" Margin="0,0,8,0" />
+                                <TextBlock Text="{Binding RunLabel}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Margin="0,8,0,0" HorizontalAlignment="Stretch"
                                 Command="{Binding CancelCommand}"
-                                Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
+                                Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE711;" FontSize="13" Margin="0,0,6,0" />
+                                <TextBlock Text="Annuler" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <ProgressBar IsIndeterminate="True" Height="4" Margin="0,10,0,0"
                                      Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
 
@@ -64,6 +74,7 @@
                                     Visibility="{Binding PurchaseMode, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding OdometerLabel}" TextWrapping="Wrap" />
                             <TextBox Text="{Binding OdometerText, UpdateSourceTrigger=PropertyChanged}" MaxLength="10"
+                                     FontFamily="{StaticResource DisplayFont}" FontSize="15"
                                      IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
                             <TextBlock Text="{Binding OdometerError}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
                                        Foreground="{StaticResource DangerTextBrush}"
@@ -79,11 +90,13 @@
 
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="Immatriculation" />
                                 <TextBox Text="{Binding Plate, UpdateSourceTrigger=PropertyChanged}" CharacterCasing="Upper"
+                                         FontFamily="{StaticResource MonoFont}"
                                          MaxLength="20" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
 
                                 <StackPanel Visibility="{Binding PurchaseMode, Converter={StaticResource InverseBoolToVisibility}}">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding OdometerLabel}" TextWrapping="Wrap" />
                                     <TextBox Text="{Binding OdometerText, UpdateSourceTrigger=PropertyChanged}" MaxLength="10"
+                                             FontFamily="{StaticResource DisplayFont}" FontSize="15"
                                              IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
                                     <TextBlock Text="{Binding OdometerError}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
                                                Foreground="{StaticResource DangerTextBrush}"
@@ -106,33 +119,52 @@
                         <ItemsControl ItemsSource="{Binding Steps}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:CheckupStepRow}">
-                                    <Grid Margin="0,4">
+                                    <Grid Margin="0,5">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="26" />
+                                            <ColumnDefinition Width="28" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock FontSize="14" FontWeight="Bold" VerticalAlignment="Top">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Text" Value="○" />
-                                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+                                        <Border Width="20" Height="20" CornerRadius="10" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,1,0,0">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{DynamicResource DashboardDividerBrush}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding State}" Value="Running">
-                                                            <Setter Property="Text" Value="▶" />
-                                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                            <Setter Property="Background" Value="{DynamicResource DashboardAccentSoftBrush}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding State}" Value="Done">
-                                                            <Setter Property="Text" Value="✔" />
-                                                            <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
+                                                            <Setter Property="Background" Value="{DynamicResource OkSurfaceBrush}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding State}" Value="Failed">
-                                                            <Setter Property="Text" Value="✖" />
-                                                            <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                                            <Setter Property="Background" Value="{DynamicResource DangerSurfaceBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
+                                            </Border.Style>
+                                            <TextBlock FontFamily="{StaticResource IconFont}" FontSize="10"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource DashboardTextMutedBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding State}" Value="Running">
+                                                                <Setter Property="Text" Value="&#xE768;" />
+                                                                <Setter Property="Foreground" Value="{StaticResource DashboardAccentBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding State}" Value="Done">
+                                                                <Setter Property="Text" Value="&#xE73E;" />
+                                                                <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding State}" Value="Failed">
+                                                                <Setter Property="Text" Value="&#xE711;" />
+                                                                <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
                                         <StackPanel Grid.Column="1">
                                             <TextBlock Text="{Binding Title}" TextWrapping="Wrap">
                                                 <TextBlock.Style>
@@ -171,9 +203,14 @@
             <StackPanel Margin="0,0,12,0">
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10"
                             Visibility="{Binding HasSummary, Converter={StaticResource BoolToVisibility}}">
-                    <Button Content="Exporter en PDF…" MinWidth="150" Style="{DynamicResource AccentButtonStyle}"
+                    <Button MinWidth="150" Style="{DynamicResource AccentButtonStyle}"
                             Command="{Binding ExportPdfCommand}"
-                            ToolTip="Enregistre le rapport complet en PDF, puis l'ouvre" />
+                            ToolTip="Enregistre le rapport complet en PDF, puis l'ouvre">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE8A5;" FontSize="14" Margin="0,0,8,0" />
+                            <TextBlock Text="Exporter en PDF…" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
                 <TextBlock TextWrapping="Wrap" Text="{Binding StatusMessage}" Margin="0,0,0,10"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"

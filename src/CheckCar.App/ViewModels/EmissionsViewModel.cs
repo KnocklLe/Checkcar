@@ -245,7 +245,7 @@ public sealed partial class EmissionsViewModel : ObservableObject
         else if (incomplete == 0)
         {
             VerdictLevel = ResultLevel.Ok;
-            VerdictTitle = "✔  Tous les autotests sont faits";
+            VerdictTitle = "Tous les autotests sont faits";
             VerdictDetail = $"Les {s.SupportedCount} systèmes antipollution surveillés ont été vérifiés par le véhicule " +
                             "depuis le dernier effacement des codes. « Fait » ne veut pas dire « bon » : regardez aussi " +
                             "les codes défaut et les résultats détaillés.";
@@ -254,8 +254,8 @@ public sealed partial class EmissionsViewModel : ObservableObject
         {
             VerdictLevel = ResultLevel.Warning;
             VerdictTitle = incomplete == 1
-                ? "⏳  1 autotest pas encore fait"
-                : $"⏳  {incomplete} autotests pas encore faits";
+                ? "1 autotest pas encore fait"
+                : $"{incomplete} autotests pas encore faits";
             VerdictDetail = "Le véhicule n'a pas encore roulé assez depuis le dernier effacement des codes (ou un " +
                             "débranchement de la batterie) pour tout vérifier. Roulez quelques jours en ville et sur route, " +
                             "puis relisez. Un contrôle antipollution peut demander que ces tests soient faits.";

@@ -56,8 +56,8 @@
             <Setter Property="Margin" Value="0,12,0,6" />
         </Style>
 
-        <Style x:Key="DeleteButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Padding" Value="10,3" />
+        <Style x:Key="DeleteButton" TargetType="Button" BasedOn="{StaticResource DangerButton}">
+            <Setter Property="Padding" Value="10,4" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="VerticalAlignment" Value="Top" />
         </Style>
@@ -79,7 +79,9 @@
                        Visibility="{Binding Session.IsConnected, Converter={StaticResource InverseBoolToVisibility}}" />
         </StackPanel>
 
-        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab}" Background="Transparent" BorderThickness="0" Padding="0,8,0,0">
+        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab}"
+                    ItemContainerStyle="{StaticResource CockpitTabItem}"
+                    Background="Transparent" BorderThickness="0" Padding="0,10,0,0">
 
             <!-- ============================================================ TEST GUIDÉ -->
             <TabItem Header="Test guidé">
@@ -125,9 +127,14 @@
                                     <TextBlock Style="{StaticResource SectionTitle}" Text="Test guidé (2 à 3 minutes)" />
                                     <TextBlock TextWrapping="Wrap"
                                                Text="CheckCar contrôle la batterie au repos, le démarrage et l'alternateur en 4 étapes simples. Dehors ou endroit aéré, frein à main serré, point mort (ou P)." />
-                                    <Button Content="Commencer le test" MinWidth="160" Margin="0,14,0,0" HorizontalAlignment="Left"
+                                    <Button MinWidth="170" Margin="0,14,0,0" HorizontalAlignment="Left"
                                             Style="{DynamicResource AccentButtonStyle}" Command="{Binding StartTestCommand}"
-                                            IsEnabled="{Binding Session.IsConnected}" />
+                                            IsEnabled="{Binding Session.IsConnected}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE768;" FontSize="13" Margin="0,0,8,0" />
+                                            <TextBlock Text="Commencer le test" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
 
                                     <Expander Header="Comment se passe le test ?" Margin="0,14,0,0"
                                               Background="Transparent" BorderThickness="0" Padding="0">
@@ -179,10 +186,25 @@
                                                Foreground="{Binding Report.Level, Converter={StaticResource StatusBrush}}" />
                                     <TextBlock Text="{Binding Report.Summary}" TextWrapping="Wrap" Margin="0,6,0,0" />
                                     <WrapPanel Margin="0,14,0,0">
-                                        <Button Content="Enregistrer dans le carnet" Margin="0,0,8,8"
-                                                Style="{DynamicResource AccentButtonStyle}" Command="{Binding SaveToLogCommand}" />
-                                        <Button Content="Copier le bilan" Margin="0,0,8,8" Command="{Binding CopyCommand}" />
-                                        <Button Content="Refaire le test" Margin="0,0,8,8" Command="{Binding StartTestCommand}" />
+                                        <Button Margin="0,0,8,8"
+                                                Style="{DynamicResource AccentButtonStyle}" Command="{Binding SaveToLogCommand}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE74E;" FontSize="13" Margin="0,0,6,0" />
+                                                <TextBlock Text="Enregistrer dans le carnet" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Margin="0,0,8,8" Command="{Binding CopyCommand}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE8C8;" FontSize="13" Margin="0,0,6,0" />
+                                                <TextBlock Text="Copier le bilan" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Margin="0,0,8,8" Command="{Binding StartTestCommand}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE72C;" FontSize="13" Margin="0,0,6,0" />
+                                                <TextBlock Text="Refaire le test" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
                                     </WrapPanel>
                                     <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
                                                Text="Mesures faites par l'adaptateur OBD : elles donnent une bonne idée, mais ne remplacent pas un test de batterie en atelier (testeur de batterie, souvent gratuit en centre auto)." />
@@ -191,22 +213,36 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- Tension en direct -->
+                            <!-- Tension en direct : jauge circulaire + courbe -->
                             <Border Style="{StaticResource Card}" Visibility="{Binding HasCurve, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel>
-                                    <Grid>
-                                        <TextBlock Style="{StaticResource CardTitle}" Text="Tension de la batterie pendant le test" VerticalAlignment="Center" />
-                                        <TextBlock HorizontalAlignment="Right" FontSize="26" FontWeight="SemiBold" Text="{Binding LiveVoltage}" />
+                                    <Grid Margin="0,0,0,8">
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="TENSION DE LA BATTERIE PENDANT LE TEST" VerticalAlignment="Center" Margin="0" />
+                                        <TextBlock HorizontalAlignment="Right" FontFamily="{StaticResource DisplayFont}"
+                                                   FontSize="26" FontWeight="SemiBold" Text="{Binding LiveVoltage}" />
                                     </Grid>
-                                    <controls:TimeSeriesChart Height="190" Margin="0,8,0,0"
-                                                              Series="{Binding Series}"
-                                                              Revision="{Binding Revision}"
-                                                              Unit="V"
-                                                              Decimals="2"
-                                                              MinSpan="2"
-                                                              WindowSeconds="{Binding ChartWindow}"
-                                                              ElapsedTime="True"
-                                                              SurfaceBrush="{DynamicResource ChartSurfaceBrush}" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="16" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <controls:Gauge Grid.Column="0" Width="160" Height="160" VerticalAlignment="Center"
+                                                        Value="{Binding LiveVoltageValue}"
+                                                        Minimum="8" Maximum="16"
+                                                        LowDanger="10.0" LowWarning="12.0" HighDanger="15.0"
+                                                        ArcBrush="{StaticResource OkBrush}"
+                                                        Unit="V" Label="BATTERIE" Format="0.00" TickCount="8" />
+                                        <controls:TimeSeriesChart Grid.Column="2" Height="190"
+                                                                  Series="{Binding Series}"
+                                                                  Revision="{Binding Revision}"
+                                                                  Unit="V"
+                                                                  Decimals="2"
+                                                                  MinSpan="2"
+                                                                  WindowSeconds="{Binding ChartWindow}"
+                                                                  ElapsedTime="True"
+                                                                  SurfaceBrush="{DynamicResource ChartSurfaceBrush}" />
+                                    </Grid>
                                 </StackPanel>
                             </Border>
 
@@ -262,7 +298,8 @@
                                             <ComboBox MinWidth="280" Margin="0,0,8,8" ItemsSource="{Binding Logs}" SelectedItem="{Binding Selected}"
                                                       DisplayMemberPath="Title" />
                                             <Button Content="Nouveau carnet" Margin="0,0,8,8" Command="{Binding NewLogCommand}" />
-                                            <Button Content="Supprimer" Margin="0,0,8,8" Command="{Binding DeleteLogCommand}" />
+                                            <Button Content="Supprimer" Margin="0,0,8,8" Style="{StaticResource DangerButton}"
+                                                    Command="{Binding DeleteLogCommand}" />
                                         </WrapPanel>
                                         <Button Content="{Binding LinkVinText}" Margin="0,0,0,8" HorizontalAlignment="Left"
                                                 Command="{Binding LinkVinCommand}"
@@ -322,7 +359,8 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
                                             <TextBlock Style="{StaticResource FieldLabel}" Text="Tension lue (V)" />
-                                            <TextBox Text="{Binding VoltsText, UpdateSourceTrigger=PropertyChanged}" FontSize="18" />
+                                            <TextBox Text="{Binding VoltsText, UpdateSourceTrigger=PropertyChanged}"
+                                                     FontFamily="{StaticResource DisplayFont}" FontSize="19" />
                                             <TextBlock Style="{StaticResource FieldLabel}" Text="Date et heure de la mesure" />
                                             <StackPanel Orientation="Horizontal">
                                                 <DatePicker Width="220" SelectedDate="{Binding ReadingDate}" />
@@ -383,7 +421,8 @@
                                                             <ColumnDefinition Width="*" />
                                                             <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
-                                                        <TextBlock Text="{Binding VoltsText}" FontSize="16" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding VoltsText}" FontFamily="{StaticResource DisplayFont}"
+                                                                   FontSize="18" FontWeight="SemiBold" />
                                                         <StackPanel Grid.Column="1" Margin="0,0,12,0">
                                                             <TextBlock Text="{Binding WhenText}" TextWrapping="Wrap" />
                                                             <TextBlock Style="{StaticResource Muted}" Text="{Binding Details}" Margin="0,2,0,0" />
@@ -806,7 +845,9 @@
                                                                             <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
                                                                                        VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,5,0,0"
                                                                                        Fill="{Binding Level, Converter={StaticResource StatusBrush}, ConverterParameter=Mark}" />
-                                                                            <TextBlock Grid.Column="1" Text="{Binding ValueText}" FontWeight="SemiBold" FontSize="15" />
+                                                                            <TextBlock Grid.Column="1" Text="{Binding ValueText}"
+                                                                                       FontFamily="{StaticResource DisplayFont}"
+                                                                                       FontWeight="SemiBold" FontSize="16" />
                                                                             <StackPanel Grid.Column="2" Margin="0,0,12,0">
                                                                                 <TextBlock Text="{Binding WhenText}" />
                                                                                 <TextBlock Style="{StaticResource Muted}" Text="{Binding Details}" Margin="0,2,0,0" />
