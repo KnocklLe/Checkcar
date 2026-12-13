@@ -131,7 +131,7 @@ dotnet test CheckCar.slnx
 |---|---|
 | `src/CheckCar.Core` | Protocole ELM327, décodage des réponses (CAN 11/29 bits, ISO 9141, KWP, J1850), VIN, codes défaut, scan des calculateurs (UDS). Sans interface, entièrement testable. |
 | `src/CheckCar.Transport` | Liaisons : port COM (USB / Bluetooth classique), WiFi (TCP), simulateur de voiture. |
-| `src/CheckCar.App` | Interface WPF (thème Windows 11). |
+| `src/CheckCar.App` | Interface WPF (thème sombre « tableau de bord »). |
 | `src/CheckCar.Reports` | Rapport PDF du check-up (QuestPDF, licence Community). |
 | `tests/CheckCar.Tests` | Tests unitaires (trames réelles, connexion complète au simulateur). |
 | `installer` | Fabrication de l'installateur et de l'icône. |
@@ -150,5 +150,5 @@ dotnet test CheckCar.slnx
 - [x] **Phase 9** : test guidé batterie, démarrage et alternateur (`src/CheckCar.Core/Electrical`)
 - [x] **Phase 10** : carnet batterie (multimètre ou adaptateur), analyse de la décharge à l'arrêt avec hypothèses classées, recherche de fuite guidée, six scénarios dans le simulateur
 - [x] **Phase 11** : analyse automatique des trajets (avec trajets de démo), diagnostic croisé des codes défaut, module diesel (FAP, turbo, EGR), suivi après réparation et référence « bon état » (`src/CheckCar.Core/Live/TripAnalyzer.cs`, `src/CheckCar.Core/Checkup`)
-
 - [x] **Phase 12** : interface simplifiée : page d'accueil, menu court avec outils avancés, reconnexion en un clic, pages allégées (volets repliables), textes lisibles en thème sombre
+- [x] **Phase 13** : look « tableau de bord » : thème toujours sombre avec éclairage cyan, vraies icônes à la place des emoji, jauges rondes (batterie, données en direct, test batterie) et voyants lumineux (`src/CheckCar.App/Themes/Dashboard.xaml`, `src/CheckCar.App/Controls/Gauge.cs`, `WarningLight.cs`)

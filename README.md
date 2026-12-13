@@ -131,7 +131,7 @@ dotnet test CheckCar.slnx
 |---|---|
 | `src/CheckCar.Core` | ELM327 protocol, response decoding (11/29-bit CAN, ISO 9141, KWP, J1850), VIN, trouble codes, ECU scan (UDS). No UI, fully testable. |
 | `src/CheckCar.Transport` | Links: COM port (USB / classic Bluetooth), WiFi (TCP), car simulator. |
-| `src/CheckCar.App` | WPF user interface (Windows 11 theme). |
+| `src/CheckCar.App` | WPF user interface (dark car-dashboard theme). |
 | `src/CheckCar.Reports` | Check-up PDF report (QuestPDF, Community license). |
 | `tests/CheckCar.Tests` | Unit tests (real frames, full connection to the simulator). |
 | `installer` | Installer and icon build scripts. |
@@ -150,5 +150,5 @@ dotnet test CheckCar.slnx
 - [x] **Phase 9**: guided battery, starting and alternator test (`src/CheckCar.Core/Electrical`)
 - [x] **Phase 10**: battery log (multimeter or adapter), parked-drain analysis with ranked hypotheses, guided drain search, six simulator scenarios
 - [x] **Phase 11**: automatic trip analysis (with demo trips), cross diagnosis of trouble codes, diesel module (DPF, boost, EGR), follow-up after repair and "good condition" reference (`src/CheckCar.Core/Live/TripAnalyzer.cs`, `src/CheckCar.Core/Checkup`)
-
 - [x] **Phase 12**: simpler interface: home page, short menu with advanced tools, one-click reconnection, lighter pages (folding panels), text readable in dark mode
+- [x] **Phase 13**: car-dashboard look: always-dark theme with a cyan accent, real icons instead of emoji, round gauges (battery, live data, battery test) and warning lights (`src/CheckCar.App/Themes/Dashboard.xaml`, `src/CheckCar.App/Controls/Gauge.cs`, `WarningLight.cs`)
