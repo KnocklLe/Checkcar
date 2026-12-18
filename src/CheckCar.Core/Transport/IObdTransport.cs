@@ -1,6 +1,21 @@
 namespace CheckCar.Core.Transport;
 
 /// <summary>
+/// La liaison avec l'adaptateur est perdue (adaptateur débranché, Bluetooth ou WiFi coupé, adaptateur muet).
+/// C'est une <see cref="IOException"/> : les pages qui attrapent déjà les erreurs d'entrée-sortie la gèrent.
+/// </summary>
+public sealed class AdapterDisconnectedException(string message, Exception? inner = null) : IOException(message, inner)
+{
+    public const string DefaultMessage =
+        "La liaison avec l'adaptateur est perdue (débranché, Bluetooth ou WiFi coupé). Rebranchez-le puis reconnectez-vous.";
+
+    public AdapterDisconnectedException(Exception? inner = null)
+        : this(DefaultMessage, inner)
+    {
+    }
+}
+
+/// <summary>
 /// Liaison physique avec l'adaptateur OBD (USB/série, WiFi, Bluetooth, simulateur).
 /// Elle envoie une commande texte et renvoie tout ce que l'adaptateur répond jusqu'à l'invite '&gt;'.
 /// </summary>

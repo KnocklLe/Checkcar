@@ -54,11 +54,23 @@ public sealed partial class ConnectionViewModel : ObservableObject
             _isManualExpanded = true;
         }
 
-        // Le voyant moteur change après un effacement des codes : on garde la carte à jour.
         _session.PropertyChanged += (_, e) =>
         {
+            // Le voyant moteur change après un effacement des codes : on garde la carte à jour.
             if (e.PropertyName == nameof(VehicleSession.Info) && _session.Info is { } info)
                 ShowStatus(info.Status);
+
+            // Liaison perdue (adaptateur débranché, Bluetooth coupé) : la session s'est fermée toute seule.
+            if (e.PropertyName == nameof(VehicleSession.IsConnected) && !_session.IsConnected && IsConnected
+                && _session.ConnectionLostMessage is not null)
+            {
+                IsConnected = false;
+                IsAdapterOnly = false;
+                ClearResults();
+                StatusMessage = null;
+                ErrorMessage = _session.ConnectionLostMessage ?? "La liaison avec l'adaptateur est perdue. Reconnectez-vous.";
+                AddLog("!!! " + ErrorMessage);
+            }
         };
     }
 
@@ -140,17 +152,25 @@ public sealed partial class ConnectionViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(QuickConnectCommand), nameof(DetectAdapterCommand),
-        nameof(DisconnectCommand), nameof(CancelCommand))]
+        nameof(DisconnectCommand), nameof(CancelCommand), nameof(BatteryOnlyCommand), nameof(QuickBatteryOnlyCommand))]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
     private bool _isBusy;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(QuickConnectCommand), nameof(DetectAdapterCommand),
-        nameof(DisconnectCommand))]
-    [NotifyPropertyChangedFor(nameof(IsIdle))]
+        nameof(DisconnectCommand), nameof(BatteryOnlyCommand), nameof(QuickBatteryOnlyCommand))]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(IsVehicleConnected))]
     private bool _isConnected;
 
     public bool IsIdle => !IsBusy && !IsConnected;
+
+    /// <summary>Connecté en mode « batterie seule » (la voiture n'est pas interrogée).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsVehicleConnected))]
+    private bool _isAdapterOnly;
+
+    /// <summary>Connecté et la voiture répond (cartes VIN, voyant, calculateurs).</summary>
+    public bool IsVehicleConnected => IsConnected && !IsAdapterOnly;
 
     [ObservableProperty]
     private string? _statusMessage;
@@ -199,13 +219,35 @@ public sealed partial class ConnectionViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanConnect))]
     private Task ConnectAsync() => ConnectCoreAsync(CreateTransportAsync, expandManualOnFailure: false);
 
+    /// <summary>
+    /// « Batterie seule » : contact coupé, l'adaptateur mesure la tension sans interroger la voiture
+    /// (pour le carnet batterie et la recherche de décharge).
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanConnect))]
+    private Task BatteryOnlyAsync() =>
+        ConnectCoreAsync(CreateTransportAsync, expandManualOnFailure: false, adapterOnly: true);
+
     private bool CanQuickConnect() => CanConnect() && HasSavedConnection;
 
     [RelayCommand(CanExecute = nameof(CanQuickConnect))]
     private async Task QuickConnectAsync()
     {
+        if (PrepareSavedConnection())
+            await ConnectCoreAsync(CreateTransportAsync, expandManualOnFailure: true);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanQuickConnect))]
+    private async Task QuickBatteryOnlyAsync()
+    {
+        if (PrepareSavedConnection())
+            await ConnectCoreAsync(CreateTransportAsync, expandManualOnFailure: true, adapterOnly: true);
+    }
+
+    /// <summary>Remet les réglages de la connexion mémorisée ; faux si l'adaptateur n'est pas branché.</summary>
+    private bool PrepareSavedConnection()
+    {
         if (_savedConnection is not { } saved)
-            return;
+            return false;
 
         ErrorMessage = null;
         if (saved.Kind == ConnectionKind.Serial)
@@ -217,7 +259,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
             {
                 ErrorMessage = $"L'adaptateur n'est pas branché (port {saved.PortName} introuvable). Branchez-le ou choisissez un autre adaptateur.";
                 IsManualExpanded = true;
-                return;
+                return false;
             }
 
             SelectedKind = ConnectionKind.Serial;
@@ -233,7 +275,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
                 WifiPort = saved.Port.Value.ToString(CultureInfo.InvariantCulture);
         }
 
-        await ConnectCoreAsync(CreateTransportAsync, expandManualOnFailure: true);
+        return true;
     }
 
     private bool CanDetectAdapter() => CanConnect() && Ports.Count > 0;
@@ -265,6 +307,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
             service.Elm.Exchange -= OnExchange;
         await _session.DetachAsync();
         IsConnected = false;
+        IsAdapterOnly = false;
         ClearResults();
         StatusMessage = "Déconnecté.";
         AddLog("--- Déconnecté");
@@ -276,8 +319,16 @@ public sealed partial class ConnectionViewModel : ObservableObject
     [RelayCommand]
     private void CopyLog()
     {
-        if (Log.Count > 0)
+        if (Log.Count == 0)
+            return;
+        try
+        {
             Clipboard.SetText(string.Join(Environment.NewLine, Log));
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            ErrorMessage = "Le presse-papiers est occupé par un autre logiciel. Réessayez dans un instant.";
+        }
     }
 
     [RelayCommand]
@@ -287,7 +338,8 @@ public sealed partial class ConnectionViewModel : ObservableObject
 
     private async Task ConnectCoreAsync(
         Func<CancellationToken, Task<IObdTransport>> createTransport,
-        bool expandManualOnFailure)
+        bool expandManualOnFailure,
+        bool adapterOnly = false)
     {
         ErrorMessage = null;
         _lastUsedBaudRate = null;
@@ -295,29 +347,43 @@ public sealed partial class ConnectionViewModel : ObservableObject
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
         IObdTransport? transport = null;
+        ObdService? service = null;
+        var attached = false;
 
         try
         {
             transport = await createTransport(ct);
-            AddLog($"--- Connexion via {transport.Description}");
 
-            var service = new ObdService(transport);
+            // Démo : « batterie seule » veut dire contact coupé, la voiture virtuelle s'arrête aussi.
+            if (adapterOnly && transport is SimulatedTransport sim)
+                sim.Emulator.Vehicle.StopEngine();
+
+            AddLog(adapterOnly
+                ? $"--- Batterie seule via {transport.Description} (la voiture n'est pas interrogée)"
+                : $"--- Connexion via {transport.Description}");
+
+            service = new ObdService(transport);
             service.Elm.Exchange += OnExchange;
 
             var progress = new Progress<string>(msg => StatusMessage = msg);
-            var info = await service.ConnectAsync(progress, ct);
+            var info = adapterOnly
+                ? await service.ConnectAdapterOnlyAsync(progress, ct)
+                : await service.ConnectAsync(progress, ct);
 
+            IsAdapterOnly = adapterOnly;
             ShowResults(info);
-            _session.Attach(service, info);
+            _session.Attach(service, info, adapterOnly);
+            attached = true;
             IsConnected = true;
-            StatusMessage = $"Connecté via {transport.Description}.";
-            RememberConnectionIfReal(info);
+            StatusMessage = adapterOnly
+                ? $"Batterie seule via {transport.Description} : la voiture n'est pas interrogée, seule la tension est lue."
+                : $"Connecté via {transport.Description}.";
+            if (!adapterOnly)
+                RememberConnectionIfReal(info);
         }
         catch (OperationCanceledException)
         {
             StatusMessage = "Connexion annulée.";
-            if (transport is not null)
-                await transport.DisposeAsync();
         }
         catch (Exception ex) when (ex is ElmException or VehicleNotRespondingException or IOException
                                        or InvalidOperationException or TimeoutException)
@@ -327,11 +393,18 @@ public sealed partial class ConnectionViewModel : ObservableObject
             AddLog("!!! " + ex.Message);
             if (expandManualOnFailure)
                 IsManualExpanded = true;
-            if (transport is not null)
-                await transport.DisposeAsync();
         }
         finally
         {
+            // Échec, annulation ou erreur inattendue : la liaison est toujours refermée (sinon le port COM reste bloqué).
+            if (!attached)
+            {
+                if (service is not null)
+                    service.Elm.Exchange -= OnExchange;
+                if (transport is not null)
+                    await transport.DisposeAsync();
+            }
+
             IsBusy = false;
             _cts.Dispose();
             _cts = null;
@@ -478,6 +551,17 @@ public sealed partial class ConnectionViewModel : ObservableObject
 
     private void ShowResults(VehicleConnectionInfo info)
     {
+        if (IsAdapterOnly)
+        {
+            ClearResults();
+            var (onlyLevel, onlyText) = BatteryAssessment.Assess(info.BatteryVoltage, engineRunning: false);
+            BatteryLevel = onlyLevel;
+            BatteryText = info.BatteryVoltage is { } volts ? volts.ToString("0.0", Fr) + " V" : "—";
+            BatteryDetails = onlyText;
+            AdapterText = info.AdapterVersion ?? "Adaptateur inconnu";
+            return;
+        }
+
         // VIN
         if (info.Vin is { } vin)
         {
@@ -498,7 +582,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
         ShowStatus(info.Status);
 
         // Batterie
-        var (level, text) = BatteryAssessment.Assess(info.BatteryVoltage);
+        var (level, text) = BatteryAssessment.Assess(info.BatteryVoltage, info.EngineRunning);
         BatteryLevel = level;
         BatteryText = info.BatteryVoltage is { } v ? v.ToString("0.0", Fr) + " V" : "—";
         BatteryDetails = text;

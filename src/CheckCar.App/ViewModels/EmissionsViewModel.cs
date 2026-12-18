@@ -180,7 +180,7 @@ public sealed partial class EmissionsViewModel : ObservableObject
             ReadCommand.Execute(null);
     }
 
-    private bool CanRead() => _session.IsConnected && !IsBusy;
+    private bool CanRead() => _session.IsVehicleConnected && !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanRead))]
     private async Task ReadAsync()

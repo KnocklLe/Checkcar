@@ -175,7 +175,7 @@ public sealed partial class EcuScanViewModel : ObservableObject
     private EcuScanner? CreateScanner() =>
         _session.Service is { } service ? new EcuScanner(service.Elm, _session.Info?.Vin?.Manufacturer) : null;
 
-    private bool CanScan() => _session.IsConnected && !IsBusy && UnsupportedMessage is null;
+    private bool CanScan() => _session.IsVehicleConnected && !IsBusy && UnsupportedMessage is null;
 
     [RelayCommand(CanExecute = nameof(CanScan))]
     private async Task ScanAsync()
@@ -245,7 +245,7 @@ public sealed partial class EcuScanViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(IsBusy))]
     private void Cancel() => _cts?.Cancel();
 
-    private bool CanClear(EcuCard? card) => card is { CanClear: true } && _session.IsConnected && !IsBusy;
+    private bool CanClear(EcuCard? card) => card is { CanClear: true } && _session.IsVehicleConnected && !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanClear))]
     private async Task ClearAsync(EcuCard? card)

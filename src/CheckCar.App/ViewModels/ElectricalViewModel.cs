@@ -147,7 +147,8 @@ public sealed partial class ElectricalViewModel : ObservableObject
         ElectricalStage.Rest =>
             "Moteur arrêté, coupez tout ce qui consomme : phares, radio, ventilation, chauffage. Si la voiture vient de rouler, attendez si possible quelques minutes : juste après un trajet, la batterie paraît plus chargée qu'en réalité. L'adaptateur reste alimenté même contact coupé.",
         ElectricalStage.Crank =>
-            "Cliquez sur « Je démarre maintenant », puis démarrez le moteur dans les 20 secondes. CheckCar enregistre la chute de tension pendant que le démarreur tourne. Laissez ensuite le moteur tourner.",
+            "Cliquez sur « Je démarre maintenant », puis démarrez le moteur dans les 20 secondes. CheckCar enregistre la chute de tension pendant que le démarreur tourne. Laissez ensuite le moteur tourner. "
+            + "Diesel : mettez d'abord le contact et attendez que le voyant de préchauffage (spirale) s'éteigne, puis cliquez et démarrez.",
         ElectricalStage.Idle =>
             "Laissez le moteur tourner au ralenti sans rien allumer (phares, ventilation et chauffage coupés). La mesure dure 5 secondes.",
         ElectricalStage.Loaded =>

@@ -67,24 +67,33 @@
                     <Border Style="{StaticResource Card}"
                             Visibility="{Binding HasSavedConnection, Converter={StaticResource BoolToVisibility}}">
                         <DockPanel>
-                            <Button DockPanel.Dock="Right"
-                                    MinWidth="170" Padding="18,10" FontSize="15"
-                                    VerticalAlignment="Center" Margin="16,0,0,0"
-                                    Style="{DynamicResource AccentButtonStyle}"
-                                    Command="{Binding QuickConnectCommand}">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE945;" FontSize="15" Margin="0,0,8,0" />
-                                    <TextBlock Text="Reconnecter" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
+                            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
+                                <Button MinWidth="170" Padding="18,10" FontSize="15"
+                                        HorizontalAlignment="Stretch"
+                                        Style="{DynamicResource AccentButtonStyle}"
+                                        Command="{Binding QuickConnectCommand}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE945;" FontSize="15" Margin="0,0,8,0" />
+                                        <TextBlock Text="Reconnecter" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Margin="0,8,0,0" HorizontalAlignment="Stretch"
+                                        Command="{Binding QuickBatteryOnlyCommand}"
+                                        ToolTip="Contact coupé : l'adaptateur mesure la tension de la batterie sans réveiller la voiture (carnet batterie, recherche de décharge).">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE83F;" FontSize="13" Margin="0,0,6,0" />
+                                        <TextBlock Text="Batterie seule" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="CONNEXION RAPIDE" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="{Binding SavedConnectionTitle}" FontFamily="{StaticResource DisplayFont}"
                                            FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding SavedConnectionDetail}" Style="{StaticResource CardDetail}"
                                            Visibility="{Binding SavedConnectionDetail, Converter={StaticResource NullToVisibility}}" />
-                                <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0"
-                                           Text="Adaptateur branché, contact mis." />
+                                <TextBlock Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                           Text="Adaptateur branché, contact mis. Contact coupé, « Batterie seule » mesure seulement la tension." />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -189,6 +198,9 @@
                                     <Button Content="Se connecter" MinWidth="140"
                                             Style="{DynamicResource AccentButtonStyle}"
                                             Command="{Binding ConnectCommand}" />
+                                    <Button Content="Batterie seule (contact coupé)" Margin="8,0,0,0"
+                                            Command="{Binding BatteryOnlyCommand}"
+                                            ToolTip="L'adaptateur mesure la tension de la batterie sans interroger la voiture : utile contact coupé, pour le carnet batterie." />
                                 </StackPanel>
                             </StackPanel>
                         </Expander>
@@ -218,6 +230,7 @@
                             <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
                                 <Button Margin="0,0,8,0"
                                         Style="{DynamicResource AccentButtonStyle}"
+                                        Visibility="{Binding IsVehicleConnected, Converter={StaticResource BoolToVisibility}}"
                                         Command="{Binding ShowDtcCommand}">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE7BA;" FontSize="13" Margin="0,0,6,0" />
@@ -243,7 +256,8 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Véhicule -->
-                        <Border Grid.Column="0" Style="{StaticResource Card}">
+                        <Border Grid.Column="0" Style="{StaticResource Card}"
+                                Visibility="{Binding IsVehicleConnected, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE804;" FontSize="13" Margin="0,0,6,0"
@@ -257,7 +271,8 @@
                         </Border>
 
                         <!-- Voyant moteur -->
-                        <Border Grid.Column="1" Style="{StaticResource Card}">
+                        <Border Grid.Column="1" Style="{StaticResource Card}"
+                                Visibility="{Binding IsVehicleConnected, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE7BA;" FontSize="13" Margin="0,0,6,0"
@@ -283,8 +298,19 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Batterie -->
-                        <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <!-- Batterie (seule carte, sur toute la largeur, en mode « batterie seule ») -->
+                        <Border>
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                                    <Setter Property="Grid.Column" Value="2" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAdapterOnly}" Value="True">
+                                            <Setter Property="Grid.Column" Value="0" />
+                                            <Setter Property="Grid.ColumnSpan" Value="3" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <TextBlock Style="{StaticResource GlyphIcon}" Text="&#xE83F;" FontSize="13" Margin="0,0,6,0"
@@ -379,8 +405,16 @@
                         </Expander>
                     </Border>
 
+                    <!-- Mode « batterie seule » : ce qui est possible -->
+                    <Border Style="{StaticResource Card}"
+                            Visibility="{Binding IsAdapterOnly, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource CardDetail}"
+                                   Text="Mode « batterie seule » : la voiture n'est pas interrogée et reste endormie. Utilisez la page Batterie (carnet, recherche de décharge, test électrique). Pour lire les codes défaut, mettez le contact, déconnectez-vous puis reconnectez-vous." />
+                    </Border>
+
                     <!-- Calculateurs OBD détectés (repliée par défaut) -->
-                    <Border Style="{StaticResource Card}" Padding="16,10">
+                    <Border Style="{StaticResource Card}" Padding="16,10"
+                            Visibility="{Binding IsVehicleConnected, Converter={StaticResource BoolToVisibility}}">
                         <Expander Header="Calculateurs OBD détectés" Background="Transparent" BorderThickness="0" Padding="0">
                             <ItemsControl ItemsSource="{Binding Ecus}" Margin="0,10,0,4">
                                 <ItemsControl.ItemTemplate>

@@ -118,7 +118,7 @@ public sealed partial class CheckupViewModel : ObservableObject
 
     partial void OnOdometerTextChanged(string value) => OdometerError = null;
 
-    private bool CanRun() => _session.IsConnected && !IsRunning;
+    private bool CanRun() => _session.IsVehicleConnected && !IsRunning;
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task RunAsync()
@@ -261,7 +261,7 @@ public sealed partial class CheckupViewModel : ObservableObject
             return;
 
         // Autre connexion, sans doute un autre véhicule : on repart de zéro.
-        if (_session.IsConnected && !IsRunning)
+        if (_session.IsVehicleConnected && !IsRunning)
         {
             Summary = null;
             HasStarted = false;

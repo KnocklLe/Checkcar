@@ -116,7 +116,7 @@ public sealed partial class DrainGuideViewModel : ObservableObject
         _carnet.Changed += Reload;
         Session.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(VehicleSession.IsConnected))
+            if (e.PropertyName is nameof(VehicleSession.IsConnected) or nameof(VehicleSession.IsVehicleConnected))
             {
                 OnPropertyChanged(nameof(IsConnected));
                 ShowEcusCommand.NotifyCanExecuteChanged();
@@ -127,7 +127,7 @@ public sealed partial class DrainGuideViewModel : ObservableObject
 
     public VehicleSession Session { get; } = VehicleSession.Current;
 
-    public bool IsConnected => Session.IsConnected;
+    public bool IsConnected => Session.IsVehicleConnected;
 
     public IReadOnlyList<GuideStepViewModel> Steps { get; }
 

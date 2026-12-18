@@ -63,17 +63,35 @@ public static partial class SerialPortDiscovery
                 ct.ThrowIfCancellationRequested();
                 progress?.Report($"Recherche de l'adaptateur sur {port} à {baud} bauds…");
 
-                var version = await ProbeAsync(port, baud, ct).ConfigureAwait(false);
+                var (outcome, version) = await ProbeCoreAsync(port, baud, ct).ConfigureAwait(false);
                 if (version is not null)
                     return new DetectedAdapter(port, baud, version);
+
+                // Port occupé, inexistant ou adaptateur Bluetooth éteint : les autres vitesses n'y changeront rien.
+                if (outcome == ProbeOutcome.PortUnusable)
+                    break;
             }
         }
 
         return null;
     }
 
+    /// <summary>Délai de réponse à « AT I » pendant la recherche (un adaptateur Bluetooth peut mettre un instant à se réveiller).</summary>
+    public static readonly TimeSpan ProbeTimeout = TimeSpan.FromMilliseconds(1200);
+
+    private enum ProbeOutcome
+    {
+        Found,
+        NoAnswer,
+        PortUnusable,
+    }
+
     /// <summary>Teste un port à une vitesse donnée ; renvoie la version de l'ELM327 ou null.</summary>
-    public static async Task<string?> ProbeAsync(string portName, int baudRate, CancellationToken ct = default)
+    public static async Task<string?> ProbeAsync(string portName, int baudRate, CancellationToken ct = default) =>
+        (await ProbeCoreAsync(portName, baudRate, ct).ConfigureAwait(false)).Version;
+
+    private static async Task<(ProbeOutcome Outcome, string? Version)> ProbeCoreAsync(
+        string portName, int baudRate, CancellationToken ct)
     {
         await using var transport = new SerialTransport(portName, baudRate);
         try
@@ -82,7 +100,7 @@ public static partial class SerialPortDiscovery
         }
         catch (IOException)
         {
-            return null; // port occupé ou inexistant : inutile d'essayer d'autres vitesses… mais sans planter
+            return (ProbeOutcome.PortUnusable, null);
         }
 
         // Deux essais : le premier peut être pollué par des caractères résiduels.
@@ -90,19 +108,24 @@ public static partial class SerialPortDiscovery
         {
             try
             {
-                var raw = await transport.SendAsync("ATI", TimeSpan.FromMilliseconds(800), ct).ConfigureAwait(false);
+                var raw = await transport.SendAsync("ATI", ProbeTimeout, ct).ConfigureAwait(false);
                 var version = ElmResponseParser.CleanLines(raw, "ATI")
                     .FirstOrDefault(l => l.Contains("ELM", StringComparison.OrdinalIgnoreCase)
                                       || l.Contains("STN", StringComparison.OrdinalIgnoreCase));
                 if (version is not null)
-                    return version;
+                    return (ProbeOutcome.Found, version);
             }
             catch (TimeoutException)
             {
                 // mauvaise vitesse ou pas un ELM327
             }
+            catch (IOException)
+            {
+                // Le port a disparu pendant l'essai (Bluetooth coupé) : on passe au port suivant.
+                return (ProbeOutcome.PortUnusable, null);
+            }
         }
 
-        return null;
+        return (ProbeOutcome.NoAnswer, null);
     }
 }

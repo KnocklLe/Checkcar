@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using CheckCar.Core.Transport;
 
 namespace CheckCar.Transport;
 
@@ -56,24 +57,62 @@ public sealed class TcpTransport(string host = TcpTransport.DefaultHost, int por
 
     protected override void DiscardInput()
     {
-        if (_stream is null)
-            return;
+        var stream = Stream();
         var trash = new byte[256];
-        while (_stream.DataAvailable)
-            _ = _stream.Read(trash, 0, trash.Length);
+        try
+        {
+            while (stream.DataAvailable)
+            {
+                if (stream.Read(trash, 0, trash.Length) == 0)
+                    throw new AdapterDisconnectedException();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException
+                                       && ex is not AdapterDisconnectedException)
+        {
+            throw new AdapterDisconnectedException(ex);
+        }
     }
 
     protected override async Task WriteAsync(byte[] data, CancellationToken ct)
     {
-        var stream = _stream ?? throw new InvalidOperationException("Connexion fermée.");
-        await stream.WriteAsync(data, ct).ConfigureAwait(false);
+        var stream = Stream();
+        try
+        {
+            await stream.WriteAsync(data, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
+        {
+            throw new AdapterDisconnectedException(ex);
+        }
     }
 
     protected override async Task<int> ReadAvailableAsync(byte[] buffer, CancellationToken ct)
     {
-        var stream = _stream ?? throw new InvalidOperationException("Connexion fermée.");
-        if (!stream.DataAvailable)
-            return 0;
-        return await stream.ReadAsync(buffer, ct).ConfigureAwait(false);
+        var stream = Stream();
+        try
+        {
+            if (!stream.DataAvailable)
+            {
+                // Rien à lire : soit l'adaptateur n'a pas encore répondu, soit il a fermé la connexion
+                // (dans ce cas le socket est « lisible » mais ne contient aucun octet).
+                var socket = _client?.Client;
+                if (socket is not null && socket.Poll(0, SelectMode.SelectRead) && socket.Available == 0)
+                    throw new AdapterDisconnectedException("L'adaptateur WiFi a fermé la connexion (éteint, ou contact coupé). Reconnectez-vous.");
+                return 0;
+            }
+
+            var n = await stream.ReadAsync(buffer, ct).ConfigureAwait(false);
+            if (n == 0)
+                throw new AdapterDisconnectedException("L'adaptateur WiFi a fermé la connexion (éteint, ou contact coupé). Reconnectez-vous.");
+            return n;
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException
+                                       && ex is not AdapterDisconnectedException)
+        {
+            throw new AdapterDisconnectedException(ex);
+        }
     }
+
+    private NetworkStream Stream() => _stream ?? throw new InvalidOperationException("Connexion fermée.");
 }

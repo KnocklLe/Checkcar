@@ -348,7 +348,7 @@ public sealed partial class LiveViewModel : ObservableObject
         RefreshTable();
     }
 
-    private bool CanStart() => !IsRunning && _session.IsConnected;
+    private bool CanStart() => !IsRunning && _session.IsVehicleConnected;
 
     [RelayCommand(CanExecute = nameof(CanStart))]
     private void Start()
@@ -390,7 +390,7 @@ public sealed partial class LiveViewModel : ObservableObject
             return;
         }
 
-        if (!_session.IsConnected || Selected.Count == 0)
+        if (!_session.IsVehicleConnected || Selected.Count == 0)
         {
             ErrorMessage = "Connectez-vous et cochez au moins une mesure avant d'enregistrer.";
             return;

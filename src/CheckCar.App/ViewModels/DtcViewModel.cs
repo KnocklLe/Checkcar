@@ -111,7 +111,7 @@ public sealed partial class DtcViewModel : ObservableObject
             ReadCommand.Execute(null);
     }
 
-    private bool CanRead() => _session.IsConnected && !IsBusy;
+    private bool CanRead() => _session.IsVehicleConnected && !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanRead))]
     private async Task ReadAsync()
@@ -142,7 +142,7 @@ public sealed partial class DtcViewModel : ObservableObject
         }
     }
 
-    private bool CanClear() => _session.IsConnected && !IsBusy && HasRead;
+    private bool CanClear() => _session.IsVehicleConnected && !IsBusy && HasRead;
 
     [RelayCommand(CanExecute = nameof(CanClear))]
     private async Task ClearAsync()

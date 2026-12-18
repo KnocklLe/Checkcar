@@ -239,6 +239,10 @@ public static class Mode06Catalog
         [0xFD] = new(true, 0.001, "kPa"),
     };
 
-    /// <summary>Unité connue, ou valeur brute sans unité.</summary>
-    public static UnitScaling Scaling(byte unitId) => Units.GetValueOrDefault(unitId) ?? new UnitScaling(false, 1, "");
+    /// <summary>
+    /// Unité connue, ou valeur brute sans unité. Dans la norme (SAE J1979), les identifiants d'unité
+    /// de 0x80 à 0xFF désignent des valeurs signées : une unité inconnue de cette plage est lue signée,
+    /// sinon une petite valeur négative deviendrait un très grand nombre (et un faux « hors limites »).
+    /// </summary>
+    public static UnitScaling Scaling(byte unitId) => Units.GetValueOrDefault(unitId) ?? new UnitScaling(unitId >= 0x80, 1, "");
 }

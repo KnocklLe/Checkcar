@@ -110,7 +110,20 @@ public class CheckupAnalyzerTests
     [InlineData(12.1, CheckupVerdict.Watch)]
     [InlineData(12.6, CheckupVerdict.Good)]
     [InlineData(15.4, CheckupVerdict.Repair)]
-    public void Battery(double volts, CheckupVerdict expected) =>
+    public void Battery_EngineStopped(double volts, CheckupVerdict expected) =>
+        Assert.Equal(expected, CheckupAnalyzer.Analyze(Clean() with
+        {
+            BatteryVoltage = volts,
+            EngineRunning = false,
+            Measures = [Measure(0x0C, 0)],
+        }).Verdict);
+
+    [Theory]
+    [InlineData(12.6, CheckupVerdict.Repair)] // moteur tournant à 12,6 V : l'alternateur ne charge pas
+    [InlineData(13.0, CheckupVerdict.Watch)]
+    [InlineData(14.1, CheckupVerdict.Good)]
+    [InlineData(15.4, CheckupVerdict.Repair)]
+    public void Battery_EngineRunning(double volts, CheckupVerdict expected) =>
         Assert.Equal(expected, CheckupAnalyzer.Analyze(Clean() with { BatteryVoltage = volts }).Verdict);
 
     [Fact]

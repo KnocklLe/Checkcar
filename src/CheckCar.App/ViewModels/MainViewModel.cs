@@ -111,6 +111,8 @@ public sealed partial class MainViewModel : ObservableObject
                 return null;
 
             var info = Session.Info;
+            if (Session.AdapterOnly)
+                return info?.BatteryVoltage is { } volts ? $"Batterie seule · {volts.ToString("0.0", Fr)} V" : "Batterie seule";
             var manufacturer = info?.Vin?.Manufacturer;
             var voltage = info?.BatteryVoltage is { } v ? v.ToString("0.0", Fr) + " V" : null;
             return (manufacturer, voltage) switch
@@ -143,13 +145,16 @@ public sealed partial class MainViewModel : ObservableObject
             return true;
         if (Session.IsBusy)
             return false;
-        return page is AppPage.Connection or AppPage.History or AppPage.Trips or AppPage.Electrical || Session.IsConnected;
+        // Mode « batterie seule » : la voiture n'est pas interrogée, seules les pages sans diagnostic restent ouvertes.
+        return page is AppPage.Connection or AppPage.History or AppPage.Trips or AppPage.Electrical || Session.IsVehicleConnected;
     }
 
     /// <summary>Bulle d'aide des entrées du menu désactivées.</summary>
     public string NavHint => Session.BusyWith is { } busy
         ? $"{busy} en cours : attendez la fin ou annulez."
-        : "Connectez-vous d'abord à un véhicule";
+        : Session.AdapterOnly
+            ? "Mode « batterie seule » : mettez le contact et connectez la voiture pour lire les codes."
+            : "Connectez-vous d'abord à un véhicule";
 
     partial void OnCurrentPageChanged(AppPage oldValue, AppPage newValue)
     {
@@ -186,21 +191,24 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(VehicleSession.IsConnected) or nameof(VehicleSession.IsBusy))
+        if (e.PropertyName is nameof(VehicleSession.IsConnected) or nameof(VehicleSession.IsVehicleConnected)
+            or nameof(VehicleSession.IsBusy))
         {
             Nav.Refresh();
             OnPropertyChanged(nameof(NavHint));
             DisconnectCommand.NotifyCanExecuteChanged();
         }
 
-        if (e.PropertyName is nameof(VehicleSession.IsConnected) or nameof(VehicleSession.Info))
+        if (e.PropertyName is nameof(VehicleSession.IsConnected) or nameof(VehicleSession.IsVehicleConnected)
+            or nameof(VehicleSession.Info))
             OnPropertyChanged(nameof(ConnectedSummary));
 
         if (e.PropertyName == nameof(VehicleSession.IsConnected))
         {
-            // Connexion réussie depuis la page Connexion : on ouvre directement l'Accueil.
+            // Connexion réussie depuis la page Connexion : on ouvre directement l'Accueil
+            // (ou la page Batterie en mode « batterie seule »).
             if (Session.IsConnected && CurrentPage == AppPage.Connection)
-                CurrentPage = AppPage.Home;
+                CurrentPage = Session.AdapterOnly ? AppPage.Electrical : AppPage.Home;
             // Déconnexion : les pages qui ont besoin du véhicule ne sont plus accessibles
             // (l'historique, les trajets et la batterie restent consultables).
             else if (!Session.IsConnected

@@ -20,6 +20,9 @@ public sealed record VehicleConnectionInfo
 
     /// <summary>Ce que l'adaptateur sait faire (null si la vérification n'a pas pu se faire).</summary>
     public AdapterReport? Adapter { get; init; }
+
+    /// <summary>Moteur tournant à la connexion (régime &gt; 300 tr/min), null si le régime n'a pas pu être lu.</summary>
+    public bool? EngineRunning { get; init; }
 }
 
 /// <summary>Le véhicule n'a pas répondu à la première requête OBD.</summary>
@@ -28,6 +31,9 @@ public sealed class VehicleNotRespondingException(ElmError error, double? batter
 {
     public ElmError Error { get; } = error;
 
+    /// <summary>Tension lue par l'adaptateur avant la question au véhicule (null si l'adaptateur ne la donne pas).</summary>
+    public double? BatteryVoltage { get; } = batteryVoltage;
+
     private static string BuildMessage(ElmError error, double? voltage)
     {
         var msg = "Le véhicule ne répond pas : " + error.Describe() + ".";
@@ -35,6 +41,8 @@ public sealed class VehicleNotRespondingException(ElmError error, double? batter
             msg += $" Tension mesurée : {voltage:0.0} V, le contact n'est probablement pas mis.";
         else
             msg += " Vérifiez que le contact est mis (ou le moteur démarré) et que la prise est bien enfoncée.";
+        if (voltage is not null)
+            msg += " Pour mesurer seulement la batterie contact coupé, utilisez « Batterie seule ».";
         return msg;
     }
 }
@@ -76,6 +84,11 @@ public sealed class ObdService(IObdTransport transport)
         progress?.Report("Lecture du numéro de châssis (VIN)…");
         var vin = await ReadVinAsync(ct).ConfigureAwait(false);
 
+        // Moteur arrêté ou tournant : indispensable pour juger la tension de la batterie.
+        var engineRunning = supported.Values.Any(set => set.Contains(0x0C))
+            ? await ReadEngineRunningAsync(ct).ConfigureAwait(false)
+            : null;
+
         progress?.Report("Vérification de l'adaptateur…");
         AdapterReport? adapter = null;
         try
@@ -101,6 +114,53 @@ public sealed class ObdService(IObdTransport transport)
                 .Select(kv => new EcuInfo(kv.Key, ObdDecoders.DescribeEcu(kv.Key), kv.Value))
                 .ToList(),
             Adapter = adapter,
+            EngineRunning = engineRunning,
+        };
+    }
+
+    /// <summary>Lit le régime moteur (PID 0C) : vrai au-delà de 300 tr/min, null si le véhicule ne répond pas.</summary>
+    public async Task<bool?> ReadEngineRunningAsync(CancellationToken ct = default)
+    {
+        var response = await Elm.QueryAsync("010C", ct: ct).ConfigureAwait(false);
+        if (!response.IsSuccess)
+            return null;
+
+        foreach (var msg in response.Messages)
+        {
+            if (msg.Data.Length >= 4 && msg.Data[0] == 0x41 && msg.Data[1] == 0x0C)
+                return (msg.Data[2] * 256 + msg.Data[3]) / 4.0 > 300;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Mode « batterie seule » : ouvre la liaison, initialise l'adaptateur et lit la tension, sans jamais
+    /// questionner la voiture. Aucune trame n'est envoyée sur la prise OBD : une voiture endormie (contact coupé)
+    /// n'est pas réveillée, et la tension mesurée est bien celle « au repos ».
+    /// </summary>
+    /// <exception cref="ElmException">Si l'adaptateur ne répond pas ou ne donne pas la tension.</exception>
+    public async Task<VehicleConnectionInfo> ConnectAdapterOnlyAsync(IProgress<string>? progress = null, CancellationToken ct = default)
+    {
+        progress?.Report("Ouverture de la liaison avec l'adaptateur…");
+        if (!Elm.Transport.IsOpen)
+            await Elm.Transport.OpenAsync(ct).ConfigureAwait(false);
+
+        progress?.Report("Initialisation de l'adaptateur…");
+        await Elm.InitializeAsync(ct).ConfigureAwait(false);
+
+        progress?.Report("Mesure de la tension batterie…");
+        var voltage = await Elm.ReadBatteryVoltageAsync(ct).ConfigureAwait(false)
+                      ?? throw new ElmException(
+                          "L'adaptateur répond mais ne donne pas la tension de la batterie (commande AT RV refusée) : " +
+                          "le mode « batterie seule » est impossible avec cet adaptateur. Utilisez un multimètre.");
+
+        progress?.Report("Connecté (batterie seule).");
+        return new VehicleConnectionInfo
+        {
+            AdapterVersion = Elm.AdapterVersion,
+            Protocol = ObdProtocol.Unknown,
+            BatteryVoltage = voltage,
         };
     }
 

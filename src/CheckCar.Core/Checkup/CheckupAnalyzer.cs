@@ -93,12 +93,33 @@ public static class CheckupAnalyzer
     /// Un point par calculateur qui a des codes (ABS, airbag…). Le moteur et la boîte sont déjà
     /// traités par les codes OBD. Un défaut présent ou confirmé dans un calculateur de sécurité est « à traiter ».
     /// </summary>
+    /// <summary>Titre du point ajouté quand aucun calculateur hors moteur et boîte n'a répondu.</summary>
+    public const string UnreadSafetyTitle = "ABS, airbags et autres calculateurs non lus";
+
     private static void AddEcuFindings(CheckupReport r, List<CheckupFinding> findings)
     {
         if (r.AllEcus is not { Available: true } scan)
             return;
 
         var others = scan.Others;
+
+        // Aucun autre calculateur n'a répondu : ce n'est PAS « sans défaut ». Sur beaucoup de voitures
+        // (Volkswagen, Audi, Seat, Skoda d'avant 2013 environ…), l'ABS, les airbags ou le tableau de bord
+        // parlent un protocole propre au constructeur (VW TP 2.0, KWP) que ce scan ne sait pas lire.
+        if (others.Count == 0)
+        {
+            findings.Add(new(FindingLevel.Info, UnreadSafetyTitle,
+                "Seuls le moteur et la boîte ont répondu au scan. Les autres calculateurs (freinage, airbags, tableau de bord, confort) "
+                + "utilisent sans doute un protocole propre au constructeur que CheckCar ne sait pas lire : l'absence de défaut ici ne prouve rien. "
+                + "Un voyant ABS ou airbag allumé au tableau de bord reste à faire lire par un outil constructeur."));
+            return;
+        }
+
+        if (!others.Any(e => e.IsSafety))
+            findings.Add(new(FindingLevel.Info, "ABS et airbags non lus",
+                "Aucun calculateur de freinage ou d'airbags n'a répondu au scan (protocole propre au constructeur probable) : "
+                + "leurs défauts éventuels ne sont pas dans ce rapport."));
+
         foreach (var ecu in others.Where(e => e.Codes.Count > 0))
         {
             var level = ecu.Level;
@@ -185,7 +206,9 @@ public static class CheckupAnalyzer
         if (r.BatteryVoltage is not { } v)
             return;
 
-        var (level, text) = BatteryAssessment.Assess(v);
+        // État du moteur connu seulement si le régime a été lu pendant le check-up.
+        bool? engineRunning = r.Measures.Any(m => m.Pid == 0x0C) ? r.EngineRunning : null;
+        var (level, text) = BatteryAssessment.Assess(v, engineRunning);
         var findingLevel = level switch
         {
             BatteryLevel.Low or BatteryLevel.Overcharge => FindingLevel.Danger,

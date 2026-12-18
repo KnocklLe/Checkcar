@@ -38,22 +38,120 @@ public sealed class Elm327Client(IObdTransport transport)
     /// <summary>Levé à chaque échange (pour afficher le journal brut).</summary>
     public event EventHandler<ElmExchangeEventArgs>? Exchange;
 
+    /// <summary>Levé (sur un fil quelconque) quand la liaison avec l'adaptateur est perdue.</summary>
+    public event EventHandler<AdapterDisconnectedException>? ConnectionLost;
+
+    /// <summary>Nombre de redémarrages de l'adaptateur détectés et rattrapés depuis la connexion.</summary>
+    public int AdapterResets { get; private set; }
+
+    /// <summary>« AT E0 » accepté à l'initialisation : un écho qui réapparaît trahit un redémarrage de l'adaptateur.</summary>
+    private bool _echoOff;
+    private bool _recovering;
+    private DateTime _lastRecovery = DateTime.MinValue;
+
+    /// <summary>Commandes qui renvoient normalement la bannière « ELM327 v… » : ce n'est pas un redémarrage.</summary>
+    private static readonly string[] BannerCommands = ["ATZ", "ATWS", "ATI", "AT@1", "STI"];
+
     /// <summary>Envoie une commande et renvoie la réponse brute.</summary>
     public async Task<string> SendRawAsync(string command, TimeSpan? timeout = null, CancellationToken ct = default)
+    {
+        var raw = await SendOnceAsync(command, timeout ?? DefaultTimeout, ct).ConfigureAwait(false);
+
+        // L'adaptateur a redémarré tout seul (chute de tension au démarrage du moteur, « LV RESET ») :
+        // il est revenu à ses réglages d'usine (écho, sans en-têtes). On le reconfigure puis on repose la question.
+        if (!_recovering && LooksLikeAdapterReset(command, raw) && DateTime.UtcNow - _lastRecovery > TimeSpan.FromSeconds(3))
+        {
+            await RecoverAfterResetAsync(ct).ConfigureAwait(false);
+            var retryTimeout = timeout is { } t && t > SearchTimeout ? t : SearchTimeout;
+            raw = await SendOnceAsync(command, retryTimeout, ct).ConfigureAwait(false);
+
+            // Écho toujours présent juste après la reconfiguration : cet adaptateur ne coupe pas vraiment l'écho.
+            if (EchoReturned(command, raw))
+                _echoOff = false;
+        }
+
+        return raw;
+    }
+
+    private async Task<string> SendOnceAsync(string command, TimeSpan timeout, CancellationToken ct)
     {
         string raw;
         try
         {
-            raw = await Transport.SendAsync(command, timeout ?? DefaultTimeout, ct).ConfigureAwait(false);
+            raw = await Transport.SendAsync(command, timeout, ct).ConfigureAwait(false);
         }
         catch (TimeoutException ex)
         {
             Exchange?.Invoke(this, new ElmExchangeEventArgs(command, ex.Message, isTimeout: true));
             throw;
         }
+        catch (AdapterDisconnectedException ex)
+        {
+            Exchange?.Invoke(this, new ElmExchangeEventArgs(command, ex.Message, isTimeout: true));
+            ConnectionLost?.Invoke(this, ex);
+            throw;
+        }
 
         Exchange?.Invoke(this, new ElmExchangeEventArgs(command, raw));
         return raw;
+    }
+
+    /// <summary>
+    /// Vrai si la réponse montre que l'adaptateur vient de redémarrer : « LV RESET », bannière « ELM327 v… »
+    /// à une commande qui ne la demande pas, ou écho revenu alors qu'il avait été coupé.
+    /// </summary>
+    internal bool LooksLikeAdapterReset(string command, string raw)
+    {
+        var compact = command.Replace(" ", string.Empty).ToUpperInvariant();
+        if (BannerCommands.Contains(compact))
+            return false;
+
+        if (raw.Contains("LV RESET", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var lines = ElmResponseParser.CleanLines(raw, null);
+        if (lines.Any(l => l.StartsWith("ELM327", StringComparison.OrdinalIgnoreCase)))
+            return true;
+
+        return EchoReturned(command, raw);
+    }
+
+    private bool EchoReturned(string command, string raw)
+    {
+        if (!_echoOff)
+            return false;
+        var first = ElmResponseParser.CleanLines(raw, null).FirstOrDefault();
+        return first is not null && string.Equals(first.Replace(" ", string.Empty), command.Replace(" ", string.Empty),
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Remet les réglages de CheckCar après un redémarrage de l'adaptateur.</summary>
+    private async Task RecoverAfterResetAsync(CancellationToken ct)
+    {
+        _recovering = true;
+        try
+        {
+            AdapterResets++;
+            Exchange?.Invoke(this, new ElmExchangeEventArgs("(redémarrage)",
+                "L'adaptateur a redémarré tout seul : CheckCar le reconfigure."));
+            _echoOff = await SendAtAsync("ATE0", ct).ConfigureAwait(false);
+            await SendAtAsync("ATL0", ct).ConfigureAwait(false);
+            await SendAtAsync("ATS1", ct).ConfigureAwait(false);
+            HeadersOn = await SendAtAsync("ATH1", ct).ConfigureAwait(false);
+            await SendAtAsync("ATAT1", ct).ConfigureAwait(false);
+
+            // Protocole déjà connu : on l'essaie en premier (« AT TP A6 » ne modifie pas la mémoire de l'adaptateur),
+            // sinon recherche automatique.
+            var tried = Protocol is not (ObdProtocol.Unknown or ObdProtocol.Auto)
+                        && await SendAtAsync($"ATTPA{(int)Protocol:X}", ct).ConfigureAwait(false);
+            if (!tried)
+                await SendAtAsync("ATSP0", ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _recovering = false;
+            _lastRecovery = DateTime.UtcNow;
+        }
     }
 
     /// <summary>Envoie une commande et renvoie les lignes utiles (sans écho ni invite).</summary>
@@ -83,6 +181,7 @@ public sealed class Elm327Client(IObdTransport transport)
     /// </summary>
     public async Task InitializeAsync(CancellationToken ct = default)
     {
+        _echoOff = false;
         List<string> reset;
         try
         {
@@ -106,13 +205,14 @@ public sealed class Elm327Client(IObdTransport transport)
         if (AdapterVersion is null)
             throw new ElmException("Le périphérique a répondu, mais ce n'est pas un adaptateur ELM327 reconnu.");
 
-        await SendAtAsync("ATE0", ct).ConfigureAwait(false);   // pas d'écho
+        var echoOff = await SendAtAsync("ATE0", ct).ConfigureAwait(false);   // pas d'écho
         await SendAtAsync("ATL0", ct).ConfigureAwait(false);   // pas de saut de ligne
         await SendAtAsync("ATS1", ct).ConfigureAwait(false);   // espaces entre octets (lisibilité du journal)
         HeadersOn = await SendAtAsync("ATH1", ct).ConfigureAwait(false); // en-têtes : savoir quel calculateur répond
         await SendAtAsync("ATAT1", ct).ConfigureAwait(false);  // délai adaptatif
         await SendAtAsync("ATSP0", ct).ConfigureAwait(false);  // protocole automatique
         Protocol = ObdProtocol.Unknown;
+        _echoOff = echoOff;
     }
 
     /// <summary>

@@ -11,7 +11,18 @@ namespace CheckCar.Transport;
 /// </summary>
 public abstract class PromptReaderTransport : IObdTransport
 {
+    /// <summary>
+    /// Attente maximale de la fin d'une réponse abandonnée (annulation, délai dépassé) avant d'envoyer
+    /// la commande suivante. Un ELM327 occupé qui reçoit un caractère s'interrompt et répond « STOPPED ».
+    /// </summary>
+    public static readonly TimeSpan ResyncTimeout = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>Au-delà de ce nombre de délais dépassés de suite sans aucun octet reçu, l'adaptateur est considéré comme perdu.</summary>
+    public const int MaxSilentTimeouts = 3;
+
     private readonly SemaphoreSlim _lock = new(1, 1);
+    private bool _needsResync;
+    private int _silentTimeouts;
 
     public abstract string Description { get; }
 
@@ -35,10 +46,22 @@ public abstract class PromptReaderTransport : IObdTransport
             throw new InvalidOperationException("La liaison avec l'adaptateur n'est pas ouverte.");
 
         await _lock.WaitAsync(ct).ConfigureAwait(false);
+        var written = false;
+        var completed = false;
+        var silent = false;
         try
         {
+            // La réponse précédente a été abandonnée : on laisse l'adaptateur finir (invite « > »)
+            // avant d'écrire, sinon il prendrait notre commande pour une interruption.
+            if (_needsResync)
+            {
+                await WaitForPromptAsync(ResyncTimeout, ct).ConfigureAwait(false);
+                _needsResync = false;
+            }
+
             DiscardInput();
             await WriteAsync(Encoding.ASCII.GetBytes(command + "\r"), ct).ConfigureAwait(false);
+            written = true;
 
             var received = new StringBuilder();
             var buffer = new byte[512];
@@ -54,7 +77,11 @@ public abstract class PromptReaderTransport : IObdTransport
                     var text = received.ToString();
                     var prompt = text.IndexOf('>');
                     if (prompt >= 0)
+                    {
+                        completed = true;
+                        _silentTimeouts = 0;
                         return text[..prompt];
+                    }
                 }
                 else
                 {
@@ -62,12 +89,53 @@ public abstract class PromptReaderTransport : IObdTransport
                 }
             }
 
+            // Plusieurs questions de suite sans le moindre octet en retour : l'adaptateur ne répond plus du tout
+            // (Bluetooth figé, WiFi perdu, adaptateur éteint, mauvaise vitesse). Un véhicule muet, lui, fait répondre « NO DATA ».
+            // Rien reçu : inutile d'attendre la fin d'une réponse qui ne vient pas avant la commande suivante.
+            silent = received.Length == 0;
+            if (silent && ++_silentTimeouts >= MaxSilentTimeouts)
+                throw new AdapterDisconnectedException();
+            if (!silent)
+                _silentTimeouts = 0;
+
             throw new TimeoutException(
                 $"Pas de réponse complète à « {command} » en {timeout.TotalSeconds:0.#} s. Reçu : « {received.ToString().Trim()} »");
         }
         finally
         {
-            _lock.Release();
+            // Réponse abandonnée en cours de route (annulation, ou délai dépassé alors qu'elle arrivait) :
+            // la commande suivante attendra d'abord la fin de celle-ci.
+            if (written && !completed && !silent)
+                _needsResync = true;
+            try
+            {
+                _lock.Release();
+            }
+            catch (ObjectDisposedException)
+            {
+                // Liaison fermée pendant la lecture (déconnexion) : plus rien à libérer.
+            }
+        }
+    }
+
+    /// <summary>Lit et jette ce qui arrive jusqu'à l'invite « > » (ou jusqu'au délai).</summary>
+    private async Task WaitForPromptAsync(TimeSpan timeout, CancellationToken ct)
+    {
+        var buffer = new byte[512];
+        var clock = Stopwatch.StartNew();
+        while (clock.Elapsed < timeout)
+        {
+            ct.ThrowIfCancellationRequested();
+            var n = await ReadAvailableAsync(buffer, ct).ConfigureAwait(false);
+            if (n > 0)
+            {
+                if (Array.IndexOf(buffer, (byte)'>', 0, n) >= 0)
+                    return;
+            }
+            else
+            {
+                await Task.Delay(5, ct).ConfigureAwait(false);
+            }
         }
     }
 

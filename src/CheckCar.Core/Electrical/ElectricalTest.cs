@@ -84,6 +84,16 @@ public sealed class ElectricalTestRunner(Func<CancellationToken, Task<double?>> 
     /// <summary>Après le démarreur, temps laissé à la tension pour monter au-dessus de 13 V.</summary>
     public TimeSpan ChargeWait { get; init; } = TimeSpan.FromSeconds(5);
 
+    /// <summary>
+    /// Chute minimale (sous la tension de départ) pour reconnaître le démarreur. Les bougies de préchauffage
+    /// d'un diesel (40 à 60 A), le ventilateur ou les phares font baisser la tension de quelques dixièmes seulement ;
+    /// le démarreur (150 à 400 A) la fait tomber de plus d'un volt.
+    /// </summary>
+    public const double CrankDropVolts = 1.2;
+
+    /// <summary>En dessous, c'est forcément le démarreur (ou une batterie à bout).</summary>
+    public const double CrankFloorVolts = 10.8;
+
     /// <summary>Mesure moyenne pendant <paramref name="duration"/>. Null si l'adaptateur ne donne aucune tension.</summary>
     public async Task<SteadyMeasurement?> MeasureSteadyAsync(TimeSpan duration, Action<VoltageSample>? onSample = null,
         CancellationToken ct = default)
@@ -123,7 +133,7 @@ public sealed class ElectricalTestRunner(Func<CancellationToken, Task<double?>> 
         var clock = Stopwatch.StartNew();
         var samples = new List<VoltageSample>();
         var baseline = restVolts;
-        double? dipAt = null, recoveredAt = null;
+        double? dipAt = null, recoveredAt = null, dipMin = null;
         int misses = 0, charging = 0;
 
         while (clock.Elapsed < CrankTimeout)
@@ -150,6 +160,7 @@ public sealed class ElectricalTestRunner(Func<CancellationToken, Task<double?>> 
                 if (v < baseline - 0.6 || v < 11.0)
                 {
                     dipAt = t;
+                    dipMin = v;
                 }
                 else if (v >= ChargingVolts + 0.2 && samples.Count >= 3 && samples.All(s => s.Volts >= ChargingVolts))
                 {
@@ -158,6 +169,7 @@ public sealed class ElectricalTestRunner(Func<CancellationToken, Task<double?>> 
             }
             else
             {
+                dipMin = Math.Min(dipMin ?? v, v);
                 if (recoveredAt is null && (v >= baseline - 0.3 || v >= ChargingVolts))
                     recoveredAt = t;
 
@@ -166,7 +178,15 @@ public sealed class ElectricalTestRunner(Func<CancellationToken, Task<double?>> 
                     return Result(CrankOutcome.Started);
 
                 if (recoveredAt is { } r && t - r >= ChargeWait.TotalSeconds)
-                    return Result(CrankOutcome.DippedNoCharge);
+                {
+                    if (dipMin < baseline - CrankDropVolts || dipMin < CrankFloorVolts)
+                        return Result(CrankOutcome.DippedNoCharge);
+
+                    // Petite baisse puis remontée, sans charge : préchauffage du diesel (voyant spirale),
+                    // ventilateur ou phares, pas le démarreur. On continue d'attendre le vrai démarrage.
+                    dipAt = recoveredAt = dipMin = null;
+                    charging = 0;
+                }
             }
 
             if (CrankInterval > TimeSpan.Zero)

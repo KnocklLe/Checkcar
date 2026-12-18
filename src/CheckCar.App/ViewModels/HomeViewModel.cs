@@ -201,7 +201,7 @@ public sealed partial class HomeViewModel : ObservableObject
 
         // Batterie (même évaluation que ConnectionViewModel.ShowResults)
         BatteryVoltage = info.BatteryVoltage;
-        var (level, text) = BatteryAssessment.Assess(info.BatteryVoltage);
+        var (level, text) = BatteryAssessment.Assess(info.BatteryVoltage, info.EngineRunning);
         BatteryLevel = level;
         BatteryLightState = level switch
         {

@@ -676,7 +676,11 @@ public sealed partial class BatteryLogViewModel : ObservableObject
 
             StatusMessage = volts >= BatteryDrainAnalyzer.EngineRunningVolts
                 ? "Tension de moteur qui tourne : coupez le moteur et le contact, attendez, puis mesurez de nouveau."
-                : "Mesure faite. Vérifiez la date du dernier trajet, puis cliquez sur « Ajouter le relevé ». En partant, débranchez l'adaptateur : il consomme lui aussi.";
+                : "Mesure faite. Vérifiez la date du dernier trajet, puis cliquez sur « Ajouter le relevé ». En partant, débranchez l'adaptateur : il consomme lui aussi."
+                  + (Session.AdapterOnly
+                      ? ""
+                      : " Attention : contact mis, les calculateurs consomment et la tension est un peu plus basse qu'au repos. "
+                        + "Pour un vrai relevé au repos, coupez le contact et connectez-vous en « Batterie seule ».");
         }
         finally
         {

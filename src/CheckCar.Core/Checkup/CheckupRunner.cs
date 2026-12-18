@@ -160,7 +160,7 @@ public sealed class CheckupRunner(ObdService service, VehicleConnectionInfo info
 
         progress?.Report(new(CheckupStep.Analysis, CheckupStepState.Running));
         var rpm = measures.FirstOrDefault(m => m.Pid == 0x0C);
-        var (batteryLevel, batteryText) = BatteryAssessment.Assess(voltage);
+        var (batteryLevel, batteryText) = BatteryAssessment.Assess(voltage, rpm is null ? null : rpm.Average > 300);
 
         var report = new CheckupReport
         {
